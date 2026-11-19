@@ -82,6 +82,12 @@ más abajo.
 
 ## Documentación técnica
 
+### Temas de interfaz
+
+La app usa **True Dark con acento morado** por defecto. El botón de sol/luna
+en la barra superior permite cambiar a claro y conserva la elección en este
+navegador. Consulta [UI/UX: temas](docs/ui-ux-temas.md).
+
 ### Gastos diarios: registro y análisis mensual
 
 La API autenticada `/expenses` permite registrar, editar, anular y restaurar

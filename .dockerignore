@@ -18,3 +18,5 @@ frontend/dist
 frontend/playwright-report
 frontend/test-results
 .playwright-cli
+.impeccable
+frontend/.impeccable

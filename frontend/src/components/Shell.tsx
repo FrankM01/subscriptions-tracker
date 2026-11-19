@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from "react-router-dom";
 import { formatDate, todayInLima } from "../format";
+import { ThemeToggle } from "./ThemeToggle";
 import { Icon } from "./Icon";
 import { getAuthenticatedUserLabel, logout } from "../auth";
 
@@ -40,6 +41,7 @@ export function Shell() {
           <div className="mobile-brand"><span className="brand-mark"><span /></span><strong>Control Budget</strong></div>
           <div className="topbar-actions">
             <div className="topbar-date"><span className="date-indicator" />{formatDate(todayInLima())}</div>
+            <ThemeToggle />
             {userLabel && <span className="account-name">{userLabel}</span>}
             <button className="button button-quiet logout-button" type="button" onClick={() => void logout()}>
               Cerrar sesión
