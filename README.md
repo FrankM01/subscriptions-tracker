@@ -3,9 +3,9 @@
 Una aplicación web para organizar suscripciones, consultar el gasto mensual
 estimado y mantener a la vista los próximos cobros y su historial de renovaciones.
 
-![Resumen de Subscription Tracker con gasto mensual y próximos cobros ficticios](docs/images/resumen.png)
+![Resumen de Subscription Tracker con gasto mensual y próximos cobros ficticios](assets/readme/resumen.png)
 
-[Ver demostración de la aplicación (video, 37 s)](docs/images/subscription-tracker-demo.webm)
+[Ver demostración de la aplicación (video, 37 s)](assets/readme/subscription-tracker-demo.webm)
 
 > Las capturas utilizan servicios, importes y fechas ficticios. El proyecto incluye
 > un laboratorio personal en AWS con acceso restringido; no hay una demo pública.
@@ -22,7 +22,7 @@ estimado y mantener a la vista los próximos cobros y su historial de renovacion
 <details>
 <summary>Ver la lista de suscripciones</summary>
 
-![Lista de tres suscripciones ficticias con precios y fechas de cobro](docs/images/suscripciones.png)
+![Lista de tres suscripciones ficticias con precios y fechas de cobro](assets/readme/suscripciones.png)
 
 </details>
 
@@ -80,125 +80,36 @@ para ese origen. Para detener los servicios conservando los datos, ejecuta
 `docker compose down`. Los detalles de configuración, pruebas y operación siguen
 más abajo.
 
-## Documentación técnica
+## Documentación del proyecto
 
-### Temas de interfaz
+Los planes, decisiones, tareas, contratos detallados y evidencias de verificación
+se mantienen en el vault Obsidian **vault_control_budget**, junto a este repositorio
+en el entorno local. No se duplican en el código fuente. El vault es personal y
+no se incluye al clonar el repositorio; las instrucciones para ejecutar y probar
+la aplicación están en este README y la API expone su contrato en `/docs`.
 
-La app usa **True Dark con acento morado** por defecto. El botón de sol/luna
-en la barra superior permite cambiar a claro y conserva la elección en este
-navegador. Consulta [UI/UX: temas](docs/ui-ux-temas.md).
+Notas principales en el vault:
 
-### Gastos diarios: registro y análisis mensual
+- `Proyecto - Control Budget`: índice del proyecto.
+- `Arquitectura modular - Plan y tareas`: tareas A0–A14 del refactor de backend
+  y frontend en `feature/modular-architecture`.
+- `Servicios - Alcance y tareas`, `Deudas - Alcance y tareas` y
+  `Gastos diarios - Alcance y tareas`: alcance y seguimiento por módulo.
+- `UI UX - Temas`: tema negro con acentos morados, modo claro y persistencia.
 
-La API autenticada `/expenses` permite registrar, editar, anular y restaurar
-gastos con cantidad e importe total independientes. `/expense-categories`
-administra categorías y subcategorías. El resumen mensual prepara los totales
-y series de los gráficos. En **Gastos diarios** puedes registrar, editar,
-anular/restaurar movimientos y administrar sus categorías. La vista **Análisis**
-comparte los filtros de mes, categoría, subcategoría y descripción; muestra
-barras por clasificación y evolución diaria/acumulada, con tablas accesibles.
-El dashboard incluye el total de gastos vigentes del mes en un bloque separado.
-Consulta el [plan de Gastos diarios](docs/gastos-diarios-plan.md) y el
-[contrato y pruebas de la API](docs/gastos-diarios-api.md), además de la
-[guía de registro](docs/gastos-diarios-interfaz.md) y la
-[guía de análisis mensual](docs/gastos-diarios-analisis.md).
-La [verificación integral G5](docs/gastos-diarios-verificacion.md) aprobó
-366 pruebas Python con PostgreSQL temporal, 64 frontend, build y 2 E2E,
-además del recorrido del módulo en navegador. La
-[actualización local G6](docs/gastos-diarios-operacion-local.md) ya tiene respaldo
-restaurado, migración y persistencia verificados. El usuario confirmó el acceso
-a los cuatro módulos, Análisis y categorías con su sesión habitual; G0–G6
-completadas.
+## Módulos disponibles
 
-### Módulo Deudas: cuotas mensuales
+- **Suscripciones:** calendario mensual/anual, renovaciones, historial y registro
+  de un período ya pagado al crear la suscripción.
+- **Servicios:** aporte personal por mes, registros pendientes o históricos,
+  corrección, confirmación y reversión de pagos, archivo y resumen mensual.
+- **Deudas:** préstamos con cuotas mensuales, calendario, avance y saldo pendiente;
+  confirmación, corrección y reversión de pagos completos.
+- **Gastos diarios:** registro categorizado con cantidad e importe independientes,
+  anulación/restauración, filtros y análisis mensual con gráficos y tablas.
 
-La API autenticada `/debts` permite registrar préstamos con cuotas mensuales,
-declarar cuotas previamente pagadas y confirmar, corregir o deshacer pagos completos.
-Calcula avance, saldo pendiente y resumen por mes de vencimiento, conservando
-obligaciones al archivar. En **Deudas** puedes crear préstamos, consultar su
-calendario y registrar pagos completos, corregir fechas o deshacer un pago.
-El dashboard separa cuotas pendientes y pagadas del mes de los atrasos de meses anteriores.
-Consulta el [plan de deudas](docs/deudas-plan.md) y el
-[contrato de API y verificación](docs/deudas-api.md), y la
-[guía de la interfaz](docs/deudas-interfaz.md).
-La [verificación integral D5](docs/deudas-verificacion.md) reúne las pruebas
-de PostgreSQL, frontend y los recorridos de navegador del módulo.
-La [actualización local D6](docs/deudas-operacion-local.md) documenta el respaldo
-restaurado, la migración y la persistencia comprobada tras reiniciar Docker.
-
-### Registrar una suscripción que ya pagaste
-
-En **Nueva suscripción**, activa **Ya pagué este período**. Indica la fecha programada del
-cobro pagado, la fecha real y el importe. Al guardar se registra el primer pago y el próximo
-cobro avanza un mes o un año según la frecuencia. Por ejemplo, un cobro de noviembre
-pagado el 3 de noviembre deja el siguiente en diciembre; ambas fechas quedan registradas.
-El importe histórico puede ser distinto del precio recurrente.
-
-La creación sin pago inicial conserva su fecha futura obligatoria. Esta opción usa las
-tablas existentes, sin migración adicional. Detalles del contrato y pruebas:
-[Suscripciones con pago inicial](docs/suscripciones-pago-inicial.md).
-
-### Módulo Servicios: backend en desarrollo
-
-El catálogo de servicios ya dispone de API autenticada con Keycloak:
-
-| Método | Ruta | Acción |
-| --- | --- | --- |
-| POST | `/utilities` | Crear con `name` y `provider` opcional. |
-| GET | `/utilities` | Listar todos; filtrar con `?is_active=true` o `false`. |
-| GET | `/utilities/summary?year=2025&month=11` | Totales y cantidades pendientes/pagadas por período. |
-| GET | `/utilities/{utility_id}` | Consultar un servicio. |
-| PATCH | `/utilities/{utility_id}` | Editar `name`, `provider` o `is_active`. |
-| GET | `/utilities/{utility_id}/entries` | Consultar historial por período descendente. |
-| POST | `/utilities/{utility_id}/entries` | Registrar mi monto mensual pendiente o pagado. |
-| PATCH | `/utilities/{utility_id}/entries/{entry_id}` | Corregir un registro mensual. |
-| POST | `/utilities/{utility_id}/entries/{entry_id}/confirm` | Confirmar el pago pendiente. |
-| POST | `/utilities/{utility_id}/entries/{entry_id}/undo` | Volver a pendiente conservando monto y período. |
-
-Para archivar, enviar `{"is_active": false}`; para reactivar, `{"is_active": true}`.
-Ambas operaciones conservan el historial. `provider: null` permite quitar el proveedor.
-No se permite eliminar servicios permanentemente. Las respuestas y validaciones están
-documentadas en OpenAPI (`/docs`) al ejecutar esta versión.
-
-Para registrar un período, enviar `year`, `month`, `amount` (mi aporte en PEN), y
-opcionalmente `due_date`, `paid_date` y `notes`. Incluir `paid_date` permite cargar pagos
-históricos; omitirlo deja el registro pendiente. Confirmar con `{}` usa hoy en Lima y
-el importe actual; se pueden especificar `amount` y `paid_date` para el pago final.
-Cada servicio admite un registro por mes/año. Duplicados, confirmaciones repetidas y
-reversiones sin pago responden 409. Los servicios archivados conservan sus registros
-y permiten liquidarlos o corregirlos; reactivarlos antes de registrar otro período.
-
-El resumen requiere año y mes y devuelve `year`, `month`, `pending_count`, `paid_count`,
-`total_pending` y `total_paid` (importes PEN como cadenas con dos decimales). Incluye
-servicios archivados y agrupa por período del servicio, independientemente de la fecha
-real del pago. Meses sin registros devuelven cero; no se generan deudas automáticamente.
-
-La web incluye «Servicios» en escritorio/móvil. En `/servicios` puedes crear servicios,
-elegir un mes y filtrar pendientes, pagados o servicios sin registro. Los totales incluyen
-servicios archivados. El detalle `/servicios/{utility_id}` conserva el historial y permite
-editar el servicio, archivarlo/reactivarlo, registrar tu monto mensual, cargar un pago
-histórico, corregir datos, confirmar pagos y volverlos a pendiente con confirmación explícita.
-Los errores mantienen los datos del formulario para corregirlos o reintentar.
-
-Al registrar otro período, el último pago aparece solo como referencia: ingresa el monto
-que te corresponde ahora. Se acepta coma o punto decimal, sin calcular el reparto. Los
-servicios archivados permiten corregir y liquidar registros existentes; hay que reactivarlos
-para registrar otro período. No se borran servicios ni períodos desde la interfaz.
-
-El Resumen principal incluye «Servicios de este mes», con montos y cantidades pendientes/
-pagadas para el período actual de Lima y acceso directo al mismo mes en Servicios. Sus
-estados de carga, error y reintento son independientes de Suscripciones. Las estimaciones
-de suscripciones se mantienen separadas; no se calcula todavía un saldo financiero.
-Frontend: 30 pruebas aprobadas, TypeScript/build correctos y revisión real con API temporal
-en escritorio/móvil. S3.4 completada: 232 pruebas Python con PostgreSQL 18, 30 frontend y
-2 E2E existentes aprobadas, además del recorrido integrado de Servicios. Evidencia y
-límites: [verificación de Servicios](docs/servicios-verificacion.md).
-
-El backend se verificó con SQLite y PostgreSQL 18 temporales,
-incluidas operaciones simultáneas: 232 pruebas aprobadas, sin omisiones. No se ha aplicado
-todavía a la base personal ni reconstruido el contenedor local. Antes de actualizar la
-app local, respaldar PostgreSQL: al arrancar la imagen nueva, Alembic aplica la migración
-de servicios automáticamente. Plan y checklist: [Servicios](docs/servicios-plan.md).
+El dashboard presenta sus resúmenes por separado. La app usa tema oscuro por
+defecto; el botón de sol/luna permite cambiar a claro y recuerda la preferencia.
 
 ## Entorno local con Docker Compose
 
