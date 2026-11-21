@@ -395,6 +395,19 @@ que existan las tablas antes de iniciar FastAPI.
 .venv/bin/python -m pytest -q
 ```
 
+Las referencias automatizadas anteriores al refactor están en
+`tests/contracts/fixtures/`: OpenAPI y esquema de SQLite/PostgreSQL. La suite
+compara los contratos actuales con estas referencias y verifica autenticación
+en cada operación de negocio. El inventario y los resultados de A1 están en
+la nota `Arquitectura modular - A1 Contratos y línea base` del vault.
+
+Solo ante un cambio de contrato aprobado, regenera explícitamente las referencias
+y revisa el diff antes de aceptarlo; no las actualices para ocultar una regresión:
+
+```sh
+.venv/bin/python -m scripts.capture_contract_baseline --write
+```
+
 La integración con PostgreSQL es optativa. Usa una base dedicada para pruebas;
 cada test crea y elimina un esquema temporal dentro de ella:
 
