@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { IncomeAnalysis } from "../components/IncomeAnalysis";
 import { IncomeForm } from "../components/IncomeForms";
 import { useIncomeAccounts, useIncomeCategories, useIncomeMovements } from "../hooks/queries";
 import { PAGE_SIZE, useIncomeFilters } from "../hooks/filters";
@@ -14,10 +15,10 @@ type Editor = { kind: "new" } | { kind: "edit" | "void" | "restore"; income: Inc
 
 export function Incomes() {
   const filters = useIncomeFilters();
-  const { scope, period, categoryId, accountId, search, state, page, setParams, setPage } = filters;
+  const { scope, period, analysis, categoryId, accountId, search, state, page, setParams, setPage } = filters;
   const catalog = useIncomeCategories();
   const accounts = useIncomeAccounts();
-  const movements = useIncomeMovements(filters.listFilters);
+  const movements = useIncomeMovements(filters.listFilters, !analysis);
   const { result, loading, error, reload } = movements;
   const { busy, error: actionError, setError: setActionError, voidIncome, restoreIncome } = useIncomeActions(scope);
   const [notice, setNotice] = useState("");
@@ -85,18 +86,22 @@ export function Incomes() {
       {actionError && <div className="form-error" role="alert">{actionError}</div>}
       <div className="form-actions"><button className="button button-quiet" autoFocus disabled={busy} type="button" onClick={cancel}>Cancelar</button><button className="button button-primary" disabled={busy} type="button" onClick={() => void changeState(editor.income, editor.kind === "restore")}>{busy ? "Guardando…" : editor.kind === "void" ? "Confirmar anulación" : "Restaurar ingreso"}</button></div>
     </section>}
+    <nav className="expense-views" aria-label="Vistas de ingresos">
+      <button className="button button-quiet" type="button" disabled={disabled} aria-current={!analysis ? "page" : undefined} onClick={() => changeFilters({ view: "" })}>Movimientos</button>
+      <button className="button button-quiet" type="button" disabled={disabled} aria-current={analysis ? "page" : undefined} onClick={() => changeFilters({ view: "analysis" })}>Análisis</button>
+    </nav>
     <section className="expense-filters" aria-label="Filtros de ingresos">
       <div className="utility-controls">
         <label className="field"><span>Mes de ingresos</span><input required type="month" min="1900-01" max={todayInLima().slice(0, 7)} disabled={disabled} value={period} onChange={(event) => { const value = event.target.value; if (parsePeriod(value) && value <= todayInLima().slice(0, 7)) changeFilters({ period: value }); }} /></label>
         <label className="field"><span>Filtrar categoría</span><select disabled={disabled || catalog.loading || !!catalog.error} value={categoryId} onChange={(event) => changeFilters({ category_id: event.target.value })}><option value="">Todas las categorías</option>{catalog.categories.map((item) => <option key={item.category_id} value={item.category_id}>{item.name}{!item.is_active ? " (archivada)" : ""}</option>)}</select></label>
         <label className="field"><span>Filtrar cuenta</span><select disabled={disabled || accounts.loading || !!accounts.error} value={accountId} onChange={(event) => changeFilters({ account_id: event.target.value })}><option value="">Todas las cuentas</option>{accounts.accounts.map((item) => <option key={item.account_id} value={item.account_id}>{item.name}</option>)}</select></label>
-        <label className="field"><span>Estado de ingresos</span><select disabled={disabled} value={state} onChange={(event) => changeFilters({ state: event.target.value })}><option value="active">Vigentes</option><option value="voided">Anulados</option><option value="all">Todos</option></select></label>
+        {!analysis && <label className="field"><span>Estado de ingresos</span><select disabled={disabled} value={state} onChange={(event) => changeFilters({ state: event.target.value })}><option value="active">Vigentes</option><option value="voided">Anulados</option><option value="all">Todos</option></select></label>}
       </div>
       <form className="expense-search" onSubmit={(event) => { event.preventDefault(); changeFilters({ search: searchDraft.trim() }); }}>
         <label className="field"><span>Buscar procedencia</span><input type="search" maxLength={200} disabled={disabled} value={searchDraft} onChange={(event) => setSearchDraft(event.target.value)} /></label><button className="button button-quiet" type="submit" disabled={disabled}>Buscar</button><button className="button button-quiet" type="button" disabled={disabled} onClick={() => { setNotice(""); setSearchDraft(""); filters.clearFilters(); }}>Limpiar filtros</button>
       </form>
     </section>
-    {loading ? <LoadingState label="Cargando ingresos…" /> : error ? <ErrorState message={error} onRetry={reload} /> : result && <section className="list-panel" aria-label="Historial de ingresos">
+    {analysis ? <IncomeAnalysis filters={filters.summaryFilters} /> : loading ? <LoadingState label="Cargando ingresos…" /> : error ? <ErrorState message={error} onRetry={reload} /> : result && <section className="list-panel" aria-label="Historial de ingresos">
       <div className="list-toolbar utility-catalog-toolbar"><h2>Movimientos</h2><span className="results-count">{result.total_count} {result.total_count === 1 ? "ingreso" : "ingresos"}</span></div>
       {result.items.length === 0 ? <EmptyState title="No hay ingresos con estos filtros" message="Selecciona otro mes o registra un ingreso recibido. Los anulados se consultan desde Estado de ingresos." action={!disabled && available && state === "active" ? { label: "Registrar ingreso", onClick: () => openEditor({ kind: "new" }) } : undefined} /> : <div className="expense-days">{[...groups].map(([day, incomes]) => <section className="expense-day" key={day} aria-label={formatDate(day)}>
         <h3>{formatDate(day)}</h3><ul className="utility-history-list">{incomes.map((income) => {

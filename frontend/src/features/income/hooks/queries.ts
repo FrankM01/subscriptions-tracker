@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ApiError } from "../../../shared/api";
 import { incomeApi } from "../api";
-import type { IncomeFilters } from "../types";
+import type { IncomeFilters, IncomeSummaryFilters } from "../types";
 const message = (error: unknown, fallback: string) => error instanceof ApiError ? error.message : fallback;
 const catalogFailure = (error: unknown) => message(error, "No se pudieron cargar las categorías.");
 const listFailure = (error: unknown) => message(error, "No se pudieron cargar los ingresos.");
@@ -38,8 +38,15 @@ export function useIncomeAccounts() {
   const { data, ...query } = useIncomeQuery("accounts", load, accountFailure);
   return { accounts: data ?? [], ...query };
 }
-export function useIncomeMovements({ year, month, category_id, account_id, search, state, limit, offset }: IncomeFilters) {
+export function useIncomeMovements({ year, month, category_id, account_id, search, state, limit, offset }: IncomeFilters, enabled = true) {
   const load = useCallback(() => incomeApi.listIncomes({ year, month, category_id, account_id, search, state, limit, offset }), [year, month, category_id, account_id, search, state, limit, offset]);
-  const { data: result, ...query } = useIncomeQuery(JSON.stringify([year, month, category_id, account_id, search, state, limit, offset]), load, listFailure);
+  const { data: result, ...query } = useIncomeQuery(JSON.stringify([year, month, category_id, account_id, search, state, limit, offset]), load, listFailure, enabled);
   return { result, ...query };
+}
+
+const summaryFailure = (error: unknown) => message(error, "No se pudo cargar el análisis de ingresos.");
+export function useIncomeSummary({ year, month, category_id, account_id, search }: IncomeSummaryFilters) {
+  const load = useCallback(() => incomeApi.getMonthlySummary({ year, month, category_id, account_id, search }), [year, month, category_id, account_id, search]);
+  const { data: summary, ...query } = useIncomeQuery(JSON.stringify([year, month, category_id, account_id, search]), load, summaryFailure);
+  return { summary, ...query };
 }

@@ -1,3 +1,4 @@
+import { incomeApi } from "../features/income";
 import { utilityApi } from "../features/utilities";
 import { subscriptionApi } from "../features/subscriptions";
 import { debtApi } from "../features/debts";
@@ -16,7 +17,13 @@ const totals: UtilityMonthlySummary = {
   total_pending: "45.10", total_paid: "20.20",
 };
 
+const incomeTotals: Awaited<ReturnType<typeof incomeApi.getMonthlySummary>> = {
+  year: 2026, month: 11, count: 2, total_amount: "3200.10", categories: [], accounts: [], days: [],
+  comparison: { current_start: "2026-11-01", current_end: "2026-11-30", previous_start: "2026-10-01", previous_end: "2026-10-30", current_amount: "3200.10", previous_amount: "3000.00", difference_amount: "200.10", percentage_change: "6.67" },
+};
+
 beforeEach(() => {
+  vi.spyOn(incomeApi, "getMonthlySummary").mockResolvedValue(incomeTotals);
   vi.spyOn(format, "todayInLima").mockReturnValue("2026-11-30");
   vi.spyOn(api, "getExpenseMonthlySummary").mockResolvedValue({ year: 2026, month: 11, count: 2, total_amount: "14.00", categories: [], subcategories: [], days: [] });
   vi.spyOn(subscriptionApi, "getSummary").mockResolvedValue({ total_monthly_cost: "100.00" });
@@ -179,11 +186,51 @@ it("keeps the subscription estimate above the other modules and alerts below the
   const services = screen.getByRole("region", { name: "Servicios de este mes" });
   const debts = screen.getByRole("region", { name: "Deudas de este mes" });
   const expenses = screen.getByRole("region", { name: "Gastos diarios de este mes" });
+  const income = screen.getByRole("region", { name: "Ingresos recibidos de este mes" });
   const alerts = screen.getByRole("heading", { name: "Cobros pendientes de suscripciones" });
-  for (const [first, next] of [[estimate, services], [services, debts], [debts, expenses], [expenses, alerts]]) {
+  for (const [first, next] of [[estimate, services], [services, debts], [debts, expenses], [expenses, income], [income, alerts]]) {
     expect(first.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   }
   expect(subscriptionApi.getSummary).toHaveBeenCalledTimes(1);
   expect(subscriptionApi.getAlerts).toHaveBeenCalledTimes(1);
   expect(subscriptionApi.listSubscriptions).toHaveBeenCalledTimes(1);
+});
+
+it("keeps received income separate from estimated costs and real expenses", async () => {
+  openDashboard();
+  const income = screen.getByRole('region', { name: 'Ingresos recibidos de este mes' });
+  expect(await within(income).findByText('Ingresos vigentes · 2')).toBeInTheDocument();
+  expect(income).toHaveTextContent('3,200.10');
+  expect(income).toHaveTextContent('no un saldo disponible');
+  expect(within(income).getByRole('link', { name: 'Ver análisis de ingresos' })).toHaveAttribute('href', '/ingresos?period=2026-11&view=analysis');
+  expect(incomeApi.getMonthlySummary).toHaveBeenCalledWith(expect.objectContaining({ year: 2026, month: 11 }));
+  expect(screen.getByRole('region', { name: 'Gasto mensual estimado' })).toHaveTextContent('100.00');
+  expect(screen.getByRole('region', { name: 'Gastos diarios de este mes' })).toHaveTextContent('14.00');
+});
+
+it("retries income alone and never turns an error into a zero total", async () => {
+  vi.mocked(incomeApi.getMonthlySummary).mockRejectedValueOnce(new ApiError(500, 'Ingresos no disponibles.'));
+  openDashboard();
+  const income = screen.getByRole('region', { name: 'Ingresos recibidos de este mes' });
+  expect(await within(income).findByRole('alert')).toHaveTextContent('Ingresos no disponibles.');
+  expect(within(income).queryByLabelText('Totales de ingresos del mes')).toBeNull();
+  await userEvent.click(within(income).getByRole('button', { name: 'Reintentar' }));
+  await within(income).findByText('Ingresos vigentes · 2');
+  expect(incomeApi.getMonthlySummary).toHaveBeenCalledTimes(2);
+  expect(subscriptionApi.getSummary).toHaveBeenCalledTimes(1);
+  expect(utilityApi.getUtilityMonthlySummary).toHaveBeenCalledTimes(1);
+  expect(debtApi.getDebtMonthlySummary).toHaveBeenCalledTimes(1);
+  expect(api.getExpenseMonthlySummary).toHaveBeenCalledTimes(1);
+});
+
+it("does not invent income amounts while loading and explains a truly empty month", async () => {
+  let finish!: (value: typeof incomeTotals) => void;
+  vi.mocked(incomeApi.getMonthlySummary).mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+  openDashboard();
+  const income = screen.getByRole('region', { name: 'Ingresos recibidos de este mes' });
+  expect(within(income).getByRole('status')).toHaveTextContent('Cargando resumen de ingresos');
+  expect(within(income).queryByLabelText('Totales de ingresos del mes')).toBeNull();
+  finish({ ...incomeTotals, count: 0, total_amount: '0.00' });
+  expect(await within(income).findByText('Aún no hay ingresos vigentes registrados este mes.')).toBeInTheDocument();
+  expect(income).toHaveTextContent('0.00');
 });

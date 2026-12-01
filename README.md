@@ -144,8 +144,10 @@ La API de **Ingresos** está implementada en `/incomes`, `/income-categories` y
 correcciones, anulación/restauración y análisis mensual de dinero recibido en
 PEN. La interfaz en `/ingresos` permite registrar, editar, anular/restaurar y
 filtrar movimientos, además de administrar categorías en `/ingresos/categorias`.
-Los gráficos y el bloque de Dashboard están pendientes; no calcula saldos ni
-incluye préstamos, transferencias o reembolsos como ingresos ganados.
+La vista Análisis muestra total mensual, distribución por categoría/cuenta,
+evolución diaria/acumulada y comparación con el mes anterior, con tablas
+accesibles. El Dashboard incluye su resumen independiente. No calcula saldos
+ni incluye préstamos, transferencias o reembolsos como ingresos ganados.
 
 El dashboard presenta sus resúmenes por separado. La app usa tema oscuro por
 defecto; el botón de sol/luna permite cambiar a claro y recuerda la preferencia.

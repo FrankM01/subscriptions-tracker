@@ -10,6 +10,7 @@ export function useIncomeFilters() {
   const currentPeriod = todayInLima().slice(0, 7);
   const candidate = params.get("period") ?? "";
   const period = parsePeriod(candidate) && candidate <= currentPeriod ? candidate : currentPeriod;
+  const analysis = params.get("view") === "analysis";
   const categoryId = params.get("category_id") ?? "";
   const accountId = params.get("account_id") ?? "";
   const search = params.get("search") ?? "";
@@ -26,8 +27,9 @@ export function useIncomeFilters() {
   const setPage = useCallback((value: number, replace = false) => {
     setParams((current) => { const next = new URLSearchParams(current); next.set("page", String(value)); return next; }, { replace });
   }, [setParams]);
-  return { scope: params.toString(), period, categoryId, accountId, search, state, page, setParams, changeFilters, setPage,
-    clearFilters: () => setParams({ period }),
+  return { scope: params.toString(), period, analysis, categoryId, accountId, search, state, page, setParams, changeFilters, setPage,
+    clearFilters: () => setParams(analysis ? { period, view: "analysis" } : { period }),
+    summaryFilters: { ...parsePeriod(period)!, category_id: categoryId || undefined, account_id: accountId || undefined, search },
     listFilters: { ...parsePeriod(period)!, category_id: categoryId || undefined, account_id: accountId || undefined,
       search, state, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE } satisfies IncomeFilters,
   };
