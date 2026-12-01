@@ -10,7 +10,7 @@ from app.models.subscription import BillingCycle, Subscription
 from app.services.renewal_calculator import calculate_next_renewal_date
 from app.services.subscription_service import SubscriptionService
 from app.shared.domain.dates import today_in_lima
-from tests.helpers import temporary_repository
+from tests.helpers import temporary_repository, seed_subscription
 
 
 @pytest.fixture()
@@ -210,7 +210,7 @@ def test_existing_crud_and_summary_endpoints_use_the_same_persistent_store(api_c
 def test_alerts_include_past_due_items_and_use_lima_today(api_context, monkeypatch):
     repository, client = api_context
     lima_today = date(2026, 5, 10)
-    monkeypatch.setattr("app.services.subscription_service.today_in_lima", lambda: lima_today)
+    monkeypatch.setattr(app.state, "subscription_service", SubscriptionService(repository, clock=lambda: lima_today))
     overdue = Subscription(
         subscription_id=uuid4(),
         name="Overdue",
@@ -236,7 +236,7 @@ def test_alerts_include_past_due_items_and_use_lima_today(api_context, monkeypat
         is_active=False,
     )
     for subscription in (upcoming, inactive_overdue, overdue):
-        repository.add(subscription)
+        seed_subscription(repository, subscription)
 
     response = client.get("/subscriptions/alerts")
 

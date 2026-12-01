@@ -8,16 +8,16 @@ from sqlalchemy.engine import Engine
 
 from app.modules.debts.adapters.persistence.store import SqlAlchemyDebtStore
 from app.repositories.expense_repository import ExpenseRepository
-from app.repositories.subscription_repository import SubscriptionRepository
+from app.modules.subscriptions.adapters.persistence.store import SqlAlchemySubscriptionStore
 from app.repositories.utility_repository import UtilityRepository
 from app.routers.auth import router as auth_router
 from app.modules.debts.adapters.http.router import router as debts_router
 from app.routers.expenses import categories_router, router as expenses_router
-from app.routers.subscriptions import router as subscriptions_router
+from app.modules.subscriptions.adapters.http.router import router as subscriptions_router
 from app.routers.utilities import router as utilities_router
 from app.modules.debts.application.service import DebtService
 from app.services.expense_service import ExpenseService
-from app.services.subscription_service import SubscriptionService
+from app.modules.subscriptions.application.service import SubscriptionService
 from app.services.utility_service import UtilityService
 from app.shared.http.errors import register_error_handlers
 from app.shared.http.frontend import mount_frontend
@@ -41,7 +41,7 @@ def create_app(*, engine: Engine | None = None,
     try:
         app = FastAPI(title="Subscriptions Tracker", version="1.0.0", lifespan=lifespan)
         app.state.engine = database_engine
-        app.state.subscription_service = SubscriptionService(SubscriptionRepository(database_engine))
+        app.state.subscription_service = SubscriptionService(SqlAlchemySubscriptionStore(database_engine))
         app.state.utility_service = UtilityService(UtilityRepository(database_engine))
         app.state.debt_service = DebtService(SqlAlchemyDebtStore(database_engine))
         app.state.expense_service = ExpenseService(ExpenseRepository(database_engine))

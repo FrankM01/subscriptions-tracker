@@ -19,6 +19,8 @@ from app.repositories.subscription_repository import (
     RenewalConflictError,
     SubscriptionRepository,
 )
+from app.modules.subscriptions.application.service import SubscriptionService
+from tests.helpers import confirm_subscription, read_subscription, seed_subscription, subscription_history
 
 
 PROJECT_ROOT = DEFAULT_DATABASE_PATH.parent.parent
@@ -67,26 +69,26 @@ def test_postgres_migration_and_renewal_workflows(monkeypatch):
             is_active=True,
         )
         subscription_id = str(subscription.subscription_id)
-        repository.add(subscription)
+        seed_subscription(repository, subscription)
 
-        payment = repository.confirm_renewal(
+        payment = confirm_subscription(repository,
             subscription_id,
             scheduled_date=date(2026, 1, 31),
             paid_date=date(2026, 1, 31),
         )
         assert payment.paid_amount == Decimal("12.50")
-        assert repository.get(subscription_id).renewal_date == date(2026, 2, 28)
+        assert read_subscription(repository, subscription_id).renewal_date == date(2026, 2, 28)
 
-        restored = repository.undo_latest_renewal(subscription_id)
+        restored = SubscriptionService(repository).undo_latest_renewal(subscription_id)
         assert restored.renewal_date == date(2026, 1, 31)
-        assert repository.list_renewals(subscription_id) == []
+        assert subscription_history(repository, subscription_id) == []
 
-        repository.confirm_renewal(
+        confirm_subscription(repository,
             subscription_id,
             scheduled_date=date(2026, 1, 31),
             paid_date=date(2026, 1, 31),
         )
-        assert repository.delete(subscription_id)
+        assert SubscriptionService(repository).delete(subscription_id) is None
         with test_engine.connect() as connection:
             assert connection.scalar(text("SELECT count(*) FROM renewals")) == 0
 
@@ -99,13 +101,13 @@ def test_postgres_migration_and_renewal_workflows(monkeypatch):
             is_active=True,
         )
         concurrent_id = str(concurrent_subscription.subscription_id)
-        repository.add(concurrent_subscription)
+        seed_subscription(repository, concurrent_subscription)
         start_together = Barrier(2)
 
         def confirm_same_period():
             start_together.wait()
             try:
-                return repository.confirm_renewal(
+                return confirm_subscription(repository,
                     concurrent_id,
                     scheduled_date=date(2026, 3, 15),
                     paid_date=date(2026, 3, 15),
@@ -118,7 +120,7 @@ def test_postgres_migration_and_renewal_workflows(monkeypatch):
 
         assert sum(not isinstance(result, RenewalConflictError) for result in results) == 1
         assert sum(isinstance(result, RenewalConflictError) for result in results) == 1
-        assert len(repository.list_renewals(concurrent_id)) == 1
+        assert len(subscription_history(repository, concurrent_id)) == 1
     finally:
         if test_engine is not None:
             test_engine.dispose()

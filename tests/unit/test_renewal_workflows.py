@@ -4,8 +4,8 @@ from decimal import Decimal
 from uuid import uuid4
 
 import pytest
-from fastapi import HTTPException
 
+from app.modules.subscriptions.domain.errors import SubscriptionValidationError
 from app.shared.infrastructure.database import Base, make_engine
 from app import db_models  # noqa: F401 - register ORM metadata
 from app.models.subscription import (
@@ -21,7 +21,9 @@ from app.repositories.subscription_repository import (
 )
 from app.services.subscription_service import SubscriptionService
 from app.shared.domain.dates import today_in_lima
-from tests.helpers import temporary_repository
+from tests.helpers import (
+    temporary_repository, confirm_subscription, read_subscription, seed_subscription, subscription_history,
+)
 
 
 def make_subscription(
@@ -44,9 +46,9 @@ def make_subscription(
 def test_confirmation_records_actual_payment_and_advances_one_period():
     with temporary_repository() as repository:
         subscription = make_subscription()
-        repository.add(subscription)
+        seed_subscription(repository, subscription)
 
-        entry = repository.confirm_renewal(
+        entry = confirm_subscription(repository,
             str(subscription.subscription_id),
             scheduled_date=date(2025, 1, 31),
             paid_date=today_in_lima(),
@@ -56,15 +58,15 @@ def test_confirmation_records_actual_payment_and_advances_one_period():
         assert entry.scheduled_date == date(2025, 1, 31)
         assert entry.paid_date == today_in_lima()
         assert entry.paid_amount == Decimal("15.75")
-        assert repository.get(str(subscription.subscription_id)).renewal_date == date(2025, 2, 28)
-        assert repository.list_renewals(str(subscription.subscription_id)) == [entry]
+        assert read_subscription(repository, str(subscription.subscription_id)).renewal_date == date(2025, 2, 28)
+        assert subscription_history(repository, str(subscription.subscription_id)) == [entry]
 
 
 def test_recorded_payment_amount_does_not_change_with_subscription_price():
     with temporary_repository() as repository:
         service = SubscriptionService(repository)
         subscription = make_subscription(renewal_date=today_in_lima() + timedelta(days=1))
-        repository.add(subscription)
+        seed_subscription(repository, subscription)
         subscription_id = str(subscription.subscription_id)
         entry = service.confirm_renewal(
             subscription_id,
@@ -76,25 +78,25 @@ def test_recorded_payment_amount_does_not_change_with_subscription_price():
 
         service.update(subscription_id, SubscriptionUpdate(cost=Decimal("18.00")))
 
-        assert repository.get(subscription_id).cost == Decimal("18.00")
-        assert repository.list_renewals(subscription_id)[0].paid_amount == entry.paid_amount
+        assert read_subscription(repository, subscription_id).cost == Decimal("18.00")
+        assert subscription_history(repository, subscription_id)[0].paid_amount == entry.paid_amount
         assert entry.paid_amount == Decimal("11.25")
 
 
 def test_late_confirmation_advances_only_one_period_and_restores_anchor_next_month():
     with temporary_repository() as repository:
         subscription = make_subscription()
-        repository.add(subscription)
+        seed_subscription(repository, subscription)
 
-        repository.confirm_renewal(
+        confirm_subscription(repository,
             str(subscription.subscription_id), date(2025, 1, 31), today_in_lima()
         )
-        repository.confirm_renewal(
+        confirm_subscription(repository,
             str(subscription.subscription_id), date(2025, 2, 28), today_in_lima()
         )
 
-        assert repository.get(str(subscription.subscription_id)).renewal_date == date(2025, 3, 31)
-        assert len(repository.list_renewals(str(subscription.subscription_id))) == 2
+        assert read_subscription(repository, str(subscription.subscription_id)).renewal_date == date(2025, 3, 31)
+        assert len(subscription_history(repository, str(subscription.subscription_id))) == 2
 
 
 def test_yearly_confirmation_preserves_february_29_anchor():
@@ -103,40 +105,40 @@ def test_yearly_confirmation_preserves_february_29_anchor():
             renewal_date=date(2024, 2, 29),
             billing_cycle=BillingCycle.yearly,
         )
-        repository.add(subscription)
+        seed_subscription(repository, subscription)
 
-        repository.confirm_renewal(
+        confirm_subscription(repository,
             str(subscription.subscription_id), date(2024, 2, 29), today_in_lima()
         )
 
-        assert repository.get(str(subscription.subscription_id)).renewal_date == date(2025, 2, 28)
+        assert read_subscription(repository, str(subscription.subscription_id)).renewal_date == date(2025, 2, 28)
 
 
 def test_repeated_confirmation_of_stale_period_is_rejected():
     with temporary_repository() as repository:
         subscription = make_subscription()
-        repository.add(subscription)
+        seed_subscription(repository, subscription)
         subscription_id = str(subscription.subscription_id)
-        repository.confirm_renewal(subscription_id, date(2025, 1, 31), today_in_lima())
+        confirm_subscription(repository, subscription_id, date(2025, 1, 31), today_in_lima())
 
         with pytest.raises(RenewalConflictError, match="pending renewal date has changed"):
-            repository.confirm_renewal(subscription_id, date(2025, 1, 31), today_in_lima())
+            confirm_subscription(repository, subscription_id, date(2025, 1, 31), today_in_lima())
 
-        assert len(repository.list_renewals(subscription_id)) == 1
+        assert len(subscription_history(repository, subscription_id)) == 1
 
 
 def test_undo_removes_only_latest_confirmation_and_restores_pending_date():
     with temporary_repository() as repository:
         subscription = make_subscription()
-        repository.add(subscription)
+        seed_subscription(repository, subscription)
         subscription_id = str(subscription.subscription_id)
-        repository.confirm_renewal(subscription_id, date(2025, 1, 31), today_in_lima())
-        repository.confirm_renewal(subscription_id, date(2025, 2, 28), today_in_lima())
+        confirm_subscription(repository, subscription_id, date(2025, 1, 31), today_in_lima())
+        confirm_subscription(repository, subscription_id, date(2025, 2, 28), today_in_lima())
 
-        restored = repository.undo_latest_renewal(subscription_id)
+        restored = SubscriptionService(repository).undo_latest_renewal(subscription_id)
 
         assert restored.renewal_date == date(2025, 2, 28)
-        assert [item.scheduled_date for item in repository.list_renewals(subscription_id)] == [
+        assert [item.scheduled_date for item in subscription_history(repository, subscription_id)] == [
             date(2025, 1, 31)
         ]
 
@@ -144,25 +146,25 @@ def test_undo_removes_only_latest_confirmation_and_restores_pending_date():
 def test_undo_is_blocked_if_schedule_changed_after_confirmation():
     with temporary_repository() as repository:
         subscription = make_subscription()
-        repository.add(subscription)
+        seed_subscription(repository, subscription)
         subscription_id = str(subscription.subscription_id)
-        repository.confirm_renewal(subscription_id, date(2025, 1, 31), today_in_lima())
-        repository.update(
+        confirm_subscription(repository, subscription_id, date(2025, 1, 31), today_in_lima())
+        SubscriptionService(repository).update(
             subscription_id,
             SubscriptionUpdate(renewal_date=today_in_lima() + timedelta(days=200)),
         )
 
         with pytest.raises(RenewalConflictError, match="schedule changed"):
-            repository.undo_latest_renewal(subscription_id)
+            SubscriptionService(repository).undo_latest_renewal(subscription_id)
 
-        assert len(repository.list_renewals(subscription_id)) == 1
+        assert len(subscription_history(repository, subscription_id)) == 1
 
 
 def test_service_defaults_paid_date_and_amount_and_maps_undo_conflicts():
     with temporary_repository() as repository:
         service = SubscriptionService(repository)
         subscription = make_subscription(renewal_date=today_in_lima() + timedelta(days=20))
-        repository.add(subscription)
+        seed_subscription(repository, subscription)
 
         entry = service.confirm_renewal(
             str(subscription.subscription_id),
@@ -176,9 +178,9 @@ def test_service_defaults_paid_date_and_amount_and_maps_undo_conflicts():
             SubscriptionUpdate(renewal_date=today_in_lima() + timedelta(days=100)),
         )
 
-        with pytest.raises(HTTPException) as error:
+        with pytest.raises(RenewalConflictError) as error:
             service.undo_latest_renewal(str(subscription.subscription_id))
-        assert error.value.status_code == 409
+        assert "schedule changed" in str(error.value)
 
 
 def test_deactivation_preserves_history_and_excludes_subscription_from_totals_and_alerts():
@@ -204,19 +206,19 @@ def test_deactivation_preserves_history_and_excludes_subscription_from_totals_an
         assert service.get_summary().total_monthly_cost == Decimal("0.00")
         assert service.get_alerts() == []
         assert service.list_all()[0].is_active is False
-        assert len(repository.list_renewals(subscription_id)) == 1
+        assert len(subscription_history(repository, subscription_id)) == 1
 
 
 def test_reactivation_requires_a_future_renewal_date_review():
     with temporary_repository() as repository:
         service = SubscriptionService(repository)
         subscription = make_subscription(is_active=False)
-        repository.add(subscription)
+        seed_subscription(repository, subscription)
         subscription_id = str(subscription.subscription_id)
 
-        with pytest.raises(HTTPException) as error:
+        with pytest.raises(SubscriptionValidationError) as error:
             service.update(subscription_id, SubscriptionUpdate(is_active=True))
-        assert error.value.status_code == 422
+        assert "renewal_date must be reviewed" in str(error.value)
 
         reviewed_date = today_in_lima() + timedelta(days=14)
         reactivated = service.update(
@@ -230,12 +232,12 @@ def test_reactivation_requires_a_future_renewal_date_review():
 def test_permanent_delete_cascades_to_renewal_history():
     with temporary_repository() as repository:
         subscription = make_subscription()
-        repository.add(subscription)
+        seed_subscription(repository, subscription)
         subscription_id = str(subscription.subscription_id)
-        repository.confirm_renewal(subscription_id, date(2025, 1, 31), today_in_lima())
+        confirm_subscription(repository, subscription_id, date(2025, 1, 31), today_in_lima())
 
-        assert repository.delete(subscription_id) is True
-        assert repository.list_renewals(subscription_id) == []
+        assert SubscriptionService(repository).delete(subscription_id) is None
+        assert subscription_history(repository, subscription_id) == []
 
 
 def test_concurrent_confirmation_of_same_period_has_one_winner(tmp_path):
@@ -244,11 +246,11 @@ def test_concurrent_confirmation_of_same_period_has_one_winner(tmp_path):
     repository = SubscriptionRepository(engine)
     subscription = make_subscription()
     subscription_id = str(subscription.subscription_id)
-    repository.add(subscription)
+    seed_subscription(repository, subscription)
 
     def confirm():
         try:
-            return repository.confirm_renewal(
+            return confirm_subscription(repository,
                 subscription_id, date(2025, 1, 31), today_in_lima()
             )
         except RenewalConflictError as error:
@@ -259,7 +261,7 @@ def test_concurrent_confirmation_of_same_period_has_one_winner(tmp_path):
             results = list(executor.map(lambda _: confirm(), range(2)))
         assert sum(not isinstance(result, RenewalConflictError) for result in results) == 1
         assert sum(isinstance(result, RenewalConflictError) for result in results) == 1
-        assert len(repository.list_renewals(subscription_id)) == 1
+        assert len(subscription_history(repository, subscription_id)) == 1
     finally:
         engine.dispose()
 
@@ -271,8 +273,8 @@ def test_renewal_history_survives_engine_recreation(tmp_path):
     subscription = make_subscription()
     subscription_id = str(subscription.subscription_id)
     first_repository = SubscriptionRepository(first_engine)
-    first_repository.add(subscription)
-    first_repository.confirm_renewal(
+    seed_subscription(first_repository, subscription)
+    confirm_subscription(first_repository,
         subscription_id,
         date(2025, 1, 31),
         today_in_lima(),
@@ -283,11 +285,11 @@ def test_renewal_history_survives_engine_recreation(tmp_path):
     second_engine = make_engine(database_url)
     try:
         second_repository = SubscriptionRepository(second_engine)
-        history = second_repository.list_renewals(subscription_id)
+        history = subscription_history(second_repository, subscription_id)
         assert len(history) == 1
         assert history[0].scheduled_date == date(2025, 1, 31)
         assert history[0].paid_amount == Decimal("17.20")
-        assert second_repository.get(subscription_id).renewal_date == date(2025, 2, 28)
+        assert read_subscription(second_repository, subscription_id).renewal_date == date(2025, 2, 28)
     finally:
         second_engine.dispose()
 
