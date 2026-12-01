@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { api, ApiError } from "../api";
-import { addCalendarDays, todayInLima } from "../format";
+import { addCalendarDays, todayInLima } from "../shared/lib/format";
 import type { BillingCycle, Subscription, SubscriptionInput, SubscriptionUpdateInput } from "../types";
-import { Icon } from "./Icon";
-import { Modal } from "./Modal";
+import { Icon } from "../shared/ui/Icon";
+import { Modal } from "../shared/ui/Modal";
 
 export function SubscriptionFormModal({
   subscription,

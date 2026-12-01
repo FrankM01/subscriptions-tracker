@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import userEvent from "@testing-library/user-event";
 import { App } from "../App";
 import { api, ApiError } from "../api";
-import { todayInLima } from "../format";
+import { todayInLima } from "../shared/lib/format";
 import type { Expense, ExpenseCategory } from "../types";
 
 let categories: ExpenseCategory[];

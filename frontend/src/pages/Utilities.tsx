@@ -1,17 +1,18 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, ApiError } from "../api";
-import { EmptyState, ErrorState, LoadingState } from "../components/Feedback";
+import { EmptyState, ErrorState, LoadingState } from "../shared/ui/Feedback";
 import { UtilityForm } from "../components/UtilityForms";
-import { formatDate, formatMoney, todayInLima } from "../format";
+import { formatDate, formatMoney, todayInLima } from "../shared/lib/format";
 import type { Utility, UtilityEntry, UtilityMonthlySummary } from "../types";
-import { entryPeriod, latestUtilityPayment, parseUtilityPeriod } from "../utilities";
+import { entryPeriod, latestUtilityPayment } from "../features/utilities";
+import { parsePeriod } from "../shared/lib/periods";
 
 type Filter = "all" | "pending" | "paid" | "missing";
 
 export function Utilities() {
   const [params, setParams] = useSearchParams();
-  const period = parseUtilityPeriod(params.get("period")) ? params.get("period")! : todayInLima().slice(0, 7);
+  const period = parsePeriod(params.get("period")) ? params.get("period")! : todayInLima().slice(0, 7);
   const [utilities, setUtilities] = useState<Utility[]>([]);
   const [histories, setHistories] = useState<Record<string, UtilityEntry[]>>({});
   const [summary, setSummary] = useState<UtilityMonthlySummary | null>(null);
@@ -24,7 +25,7 @@ export function Utilities() {
   useEffect(() => {
     let active = true;
     setLoading(true); setError("");
-    const { year, month } = parseUtilityPeriod(period)!;
+    const { year, month } = parsePeriod(period)!;
     async function load() {
       try {
         const [catalog, totals] = await Promise.all([api.listUtilities(), api.getUtilityMonthlySummary(year, month)]);
@@ -50,7 +51,7 @@ export function Utilities() {
     </div>
     {creating && <UtilityForm onCancel={() => setCreating(false)} onSaved={() => { setCreating(false); setRevision((value) => value + 1); }} />}
     <div className="utility-controls">
-      <label className="field"><span>Mes de servicios</span><input type="month" required min="1900-01" max="9999-12" value={period} disabled={creating} onChange={(event) => { if (parseUtilityPeriod(event.target.value)) setParams({ period: event.target.value }); }} /></label>
+      <label className="field"><span>Mes de servicios</span><input type="month" required min="1900-01" max="9999-12" value={period} disabled={creating} onChange={(event) => { if (parsePeriod(event.target.value)) setParams({ period: event.target.value }); }} /></label>
       <label className="field"><span>Mostrar registros</span><select value={filter} onChange={(event) => setFilter(event.target.value as Filter)}>
         <option value="all">Todos</option><option value="pending">Pendientes</option><option value="paid">Pagados</option><option value="missing">Sin registro este mes</option>
       </select></label>

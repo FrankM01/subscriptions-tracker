@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api, ApiError } from "./api";
-import * as auth from "./auth";
+import * as auth from "./shared/auth";
 
 afterEach(() => {
   vi.unstubAllGlobals();

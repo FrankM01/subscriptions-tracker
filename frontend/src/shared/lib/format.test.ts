@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addCalendarDays, formatDate, formatMoney, renewalStatus } from "./format";
+import { addCalendarDays, formatDate, formatMoney } from "./format";
 
 describe("format helpers", () => {
   it("formats amounts as Peruvian soles with two decimal places", () => {
@@ -17,9 +17,4 @@ describe("format helpers", () => {
     expect(addCalendarDays("2028-02-28", 1)).toBe("2028-02-29");
   });
 
-  it("labels overdue, due today, and upcoming renewals", () => {
-    expect(renewalStatus({ days_until_renewal: -3 })).toBe("Vencida hace 3 días");
-    expect(renewalStatus({ days_until_renewal: 0 })).toBe("Vence hoy");
-    expect(renewalStatus({ days_until_renewal: 5 })).toBe("En 5 días");
-  });
 });

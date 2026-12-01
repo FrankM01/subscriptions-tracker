@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, ApiError } from "../api";
-import { EmptyState, ErrorState, LoadingState } from "../components/Feedback";
-import { Icon } from "../components/Icon";
+import { EmptyState, ErrorState, LoadingState } from "../shared/ui/Feedback";
+import { Icon } from "../shared/ui/Icon";
 import { UtilityDashboardSummary } from "../components/UtilityDashboardSummary";
 import { ExpenseDashboardSummary } from "../components/ExpenseDashboardSummary";
 import { DebtDashboardSummary } from "../components/DebtDashboardSummary";
-import { formatDate, formatMoney, renewalStatus } from "../format";
+import { formatDate, formatMoney } from "../shared/lib/format";
 import type { RenewalAlert, Subscription, Summary } from "../types";
+import { renewalStatus } from "../features/subscriptions";
 
 export function Dashboard() {
   const navigate = useNavigate();

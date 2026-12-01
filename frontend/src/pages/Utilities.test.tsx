@@ -3,8 +3,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import userEvent from "@testing-library/user-event";
 import { App } from "../App";
 import { api, ApiError } from "../api";
-import * as auth from "../auth";
-import { todayInLima } from "../format";
+import * as auth from "../shared/auth";
+import { todayInLima } from "../shared/lib/format";
 
 beforeEach(() => {
   vi.spyOn(api, "getUtilityMonthlySummary").mockImplementation(async (year, month) => ({

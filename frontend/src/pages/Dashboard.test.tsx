@@ -3,7 +3,7 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { api, ApiError } from "../api";
-import * as format from "../format";
+import * as format from "../shared/lib/format";
 import type { UtilityMonthlySummary } from "../types";
 import { Dashboard } from "./Dashboard";
 

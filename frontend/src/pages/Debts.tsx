@@ -2,16 +2,16 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api, ApiError } from "../api";
 import { DebtForm } from "../components/DebtForms";
-import { EmptyState, ErrorState, LoadingState } from "../components/Feedback";
-import { Icon } from "../components/Icon";
-import { formatDate, formatMoney } from "../format";
+import { EmptyState, ErrorState, LoadingState } from "../shared/ui/Feedback";
+import { Icon } from "../shared/ui/Icon";
+import { formatDate, formatMoney } from "../shared/lib/format";
 import type { Debt } from "../types";
-import { parseUtilityPeriod } from "../utilities";
+import { parsePeriod } from "../shared/lib/periods";
 
 export function Debts() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const period = parseUtilityPeriod(params.get("period")) ? params.get("period")! : "";
+  const period = parsePeriod(params.get("period")) ? params.get("period")! : "";
   const [debts, setDebts] = useState<Debt[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -49,7 +49,7 @@ export function Debts() {
         <label className="field"><span>Mostrar deudas</span><select value={state} onChange={(event) => setState(event.target.value)}>
           <option value="all">Todas</option><option value="active">Activas</option><option value="archived">Archivadas</option><option value="pending">Con saldo pendiente</option><option value="overdue">Con cuotas vencidas</option><option value="settled">Liquidadas</option>
         </select></label>
-        <label className="field"><span>Mes de vencimiento (opcional)</span><input type="month" min="1900-01" max="9999-12" value={period} onChange={(event) => { const value = event.target.value; if (!value || parseUtilityPeriod(value)) setParams(value ? { period: value } : {}); }} /></label>
+        <label className="field"><span>Mes de vencimiento (opcional)</span><input type="month" min="1900-01" max="9999-12" value={period} onChange={(event) => { const value = event.target.value; if (!value || parsePeriod(value)) setParams(value ? { period: value } : {}); }} /></label>
         {period && <button type="button" className="button button-quiet" onClick={() => setParams({})}>Ver todos los meses</button>}
       </div>
       <p className="utility-help">El avance y el saldo corresponden a toda la deuda. El filtro de mes muestra préstamos con alguna cuota que vence en ese período, pagada o pendiente.</p>

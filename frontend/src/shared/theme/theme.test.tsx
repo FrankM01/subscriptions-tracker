@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { ThemeToggle } from "./components/ThemeToggle";
-import { getTheme, setTheme, THEME_STORAGE_KEY } from "./theme";
+import { ThemeToggle } from "../ui/ThemeToggle";
+import { getTheme, setTheme, THEME_STORAGE_KEY } from "./index";
 
 const html = readFileSync("index.html", "utf8");
 const bootstrap = html.match(/<script>([\s\S]*?)<\/script>/)![1];

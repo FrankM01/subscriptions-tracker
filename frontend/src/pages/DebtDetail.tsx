@@ -2,17 +2,17 @@ import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { api, ApiError } from "../api";
 import { DebtForm, DebtPaymentForm } from "../components/DebtForms";
-import { EmptyState, ErrorState, LoadingState } from "../components/Feedback";
-import { formatDate, formatMoney, todayInLima } from "../format";
+import { EmptyState, ErrorState, LoadingState } from "../shared/ui/Feedback";
+import { formatDate, formatMoney, todayInLima } from "../shared/lib/format";
 import type { Debt, DebtInstallment } from "../types";
-import { parseUtilityPeriod } from "../utilities";
+import { parsePeriod } from "../shared/lib/periods";
 
 type Editor = { kind: "agreement" } | { kind: "confirm" | "correct" | "undo"; row: DebtInstallment } | null;
 
 export function DebtDetail() {
   const { debtId = "" } = useParams();
   const [params, setParams] = useSearchParams();
-  const period = parseUtilityPeriod(params.get("period")) ? params.get("period")! : "";
+  const period = parsePeriod(params.get("period")) ? params.get("period")! : "";
   const [debt, setDebt] = useState<Debt | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -78,7 +78,7 @@ export function DebtDetail() {
     <section className="history-panel utility-history debt-calendar" aria-label="Calendario de cuotas">
       <div className="panel-heading"><h2>Calendario de cuotas</h2><span className="count-pill">{debt.installments.length} registradas</span></div>
       <div className="utility-controls">
-        <label className="field"><span>Mes de vencimiento (opcional)</span><input type="month" min="1900-01" max="9999-12" value={period} disabled={!!editor || busy} onChange={(event) => { const value = event.target.value; if (!value || parseUtilityPeriod(value)) setParams(value ? { period: value } : {}); }} /></label>
+        <label className="field"><span>Mes de vencimiento (opcional)</span><input type="month" min="1900-01" max="9999-12" value={period} disabled={!!editor || busy} onChange={(event) => { const value = event.target.value; if (!value || parsePeriod(value)) setParams(value ? { period: value } : {}); }} /></label>
         <label className="field"><span>Mostrar cuotas</span><select value={status} disabled={!!editor || busy} onChange={(event) => setStatus(event.target.value)}><option value="all">Todas</option><option value="pending">Pendientes</option><option value="paid">Pagadas</option><option value="overdue">Vencidas</option></select></label>
         {period && <button type="button" className="button button-quiet" disabled={!!editor || busy} onClick={() => setParams({})}>Ver todos los meses</button>}
       </div>

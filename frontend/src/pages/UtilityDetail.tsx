@@ -1,18 +1,19 @@
 import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { api, ApiError } from "../api";
-import { EmptyState, ErrorState, LoadingState } from "../components/Feedback";
+import { EmptyState, ErrorState, LoadingState } from "../shared/ui/Feedback";
 import { UtilityEntryForm, UtilityForm, UtilityPaymentForm } from "../components/UtilityForms";
-import { formatDate, formatMoney, todayInLima } from "../format";
+import { formatDate, formatMoney, todayInLima } from "../shared/lib/format";
 import type { Utility, UtilityEntry } from "../types";
-import { entryPeriod, formatUtilityPeriod, latestUtilityPayment, parseUtilityPeriod } from "../utilities";
+import { entryPeriod, latestUtilityPayment } from "../features/utilities";
+import { formatPeriod, parsePeriod } from "../shared/lib/periods";
 
 type Editor = { kind: "service" } | { kind: "new" } | { kind: "edit" | "confirm" | "undo"; entry: UtilityEntry } | null;
 
 export function UtilityDetail() {
   const { utilityId = "" } = useParams();
   const [params, setParams] = useSearchParams();
-  const period = parseUtilityPeriod(params.get("period")) ? params.get("period")! : todayInLima().slice(0, 7);
+  const period = parsePeriod(params.get("period")) ? params.get("period")! : todayInLima().slice(0, 7);
   const [utility, setUtility] = useState<Utility | null>(null);
   const [history, setHistory] = useState<UtilityEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -79,19 +80,19 @@ export function UtilityDetail() {
     {editor?.kind === "edit" && <UtilityEntryForm key={editor.entry.entry_id} utilityId={utilityId} period={period} entry={editor.entry} onCancel={() => setEditor(null)} onSaved={saved} />}
     {editor?.kind === "confirm" && <UtilityPaymentForm utilityId={utilityId} entry={editor.entry} onCancel={() => setEditor(null)} onSaved={saved} />}
     {editor?.kind === "undo" && <section className="utility-editor" aria-label="Deshacer pago">
-      <h2>Deshacer pago de {formatUtilityPeriod(entryPeriod(editor.entry))}</h2>
+      <h2>Deshacer pago de {formatPeriod(entryPeriod(editor.entry))}</h2>
       <p>El registro volverá a pendiente. Se conservarán el período, el monto de {formatMoney(editor.entry.amount)} y las notas.</p>
       <div className="form-actions"><button className="button button-quiet" type="button" disabled={busy} onClick={() => setEditor(null)}>Cancelar</button><button className="button button-primary" type="button" disabled={busy} onClick={() => void undo(editor.entry)}>{busy ? "Procesando…" : "Volver a pendiente"}</button></div>
     </section>}
     <section className="utility-period-panel" aria-label="Período seleccionado">
-      <label className="field"><span>Período del servicio</span><input type="month" min="1900-01" max="9999-12" required disabled={!!editor || busy} value={period} onChange={(event) => { if (parseUtilityPeriod(event.target.value)) setParams({ period: event.target.value }); }} /></label>
-      {current ? <div className="utility-current"><div><strong>{formatMoney(current.amount)}</strong><p>{current.status === "paid" ? `Pagado el ${formatDate(current.paid_date!)}` : current.due_date ? `Pendiente · vence el ${formatDate(current.due_date)}` : "Pendiente · sin vencimiento"}</p></div>{entryActions(current)}</div> : <div className="utility-current"><p>Sin registro para {formatUtilityPeriod(period)}.</p><button className="button button-primary" type="button" disabled={!utility.is_active || !!editor || busy} onClick={() => setEditor({ kind: "new" })}>Registrar mi monto</button></div>}
-      {!current && lastPayment && <p className="utility-help">Último pago: {formatMoney(lastPayment.amount)} · {formatUtilityPeriod(entryPeriod(lastPayment))}, pagado el {formatDate(lastPayment.paid_date!)}. Solo como referencia.</p>}
+      <label className="field"><span>Período del servicio</span><input type="month" min="1900-01" max="9999-12" required disabled={!!editor || busy} value={period} onChange={(event) => { if (parsePeriod(event.target.value)) setParams({ period: event.target.value }); }} /></label>
+      {current ? <div className="utility-current"><div><strong>{formatMoney(current.amount)}</strong><p>{current.status === "paid" ? `Pagado el ${formatDate(current.paid_date!)}` : current.due_date ? `Pendiente · vence el ${formatDate(current.due_date)}` : "Pendiente · sin vencimiento"}</p></div>{entryActions(current)}</div> : <div className="utility-current"><p>Sin registro para {formatPeriod(period)}.</p><button className="button button-primary" type="button" disabled={!utility.is_active || !!editor || busy} onClick={() => setEditor({ kind: "new" })}>Registrar mi monto</button></div>}
+      {!current && lastPayment && <p className="utility-help">Último pago: {formatMoney(lastPayment.amount)} · {formatPeriod(entryPeriod(lastPayment))}, pagado el {formatDate(lastPayment.paid_date!)}. Solo como referencia.</p>}
     </section>
     <section className="history-panel utility-history" aria-label="Historial de servicios">
       <div className="panel-heading"><h2>Historial por mes</h2><span className="count-pill">{history.length} {history.length === 1 ? "registro" : "registros"}</span></div>
       {history.length === 0 ? <EmptyState title="Aún no hay registros mensuales" message="Elige el período y registra tu aporte. Los meses anteriores permanecerán aquí." /> : <ul className="utility-history-list">{history.map((entry) => <li className="utility-history-row" key={entry.entry_id}>
-        <div className="utility-row-copy"><strong>{formatUtilityPeriod(entryPeriod(entry))}</strong><small>{entry.status === "paid" ? `Pagado el ${formatDate(entry.paid_date!)}` : entry.due_date ? `Pendiente · vence el ${formatDate(entry.due_date)}` : "Pendiente · sin vencimiento"}</small>{entry.notes && <p className="utility-notes">{entry.notes}</p>}</div>
+        <div className="utility-row-copy"><strong>{formatPeriod(entryPeriod(entry))}</strong><small>{entry.status === "paid" ? `Pagado el ${formatDate(entry.paid_date!)}` : entry.due_date ? `Pendiente · vence el ${formatDate(entry.due_date)}` : "Pendiente · sin vencimiento"}</small>{entry.notes && <p className="utility-notes">{entry.notes}</p>}</div>
         <strong className="utility-history-amount">{formatMoney(entry.amount)}</strong>
         {entryPeriod(entry) !== period && entryActions(entry)}
       </li>)}</ul>}

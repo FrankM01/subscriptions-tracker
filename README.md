@@ -62,6 +62,12 @@ el período mensual único y coordina cambios del catálogo y pagos bajo el mism
 Gastos conserva clasificación, anulación/restauración y reportes mensuales; sus cálculos
 reciben una instantánea neutral obtenida mediante SQL y un reloj inyectable.
 
+En el frontend, `src/app` compone el arranque, las rutas y el layout; `src/shared`
+contiene transporte autenticado, autenticación, tema, UI y formatos comunes.
+`src/features` inicia la separación de reglas específicas por funcionalidad.
+Las páginas, tipos y endpoints globales se migran por etapas; las rutas antiguas
+de código compartido conservan reexportaciones temporales hasta A12.
+
 El despliegue en AWS es un **entorno personal de aprendizaje**, con acceso
 restringido por IP y autenticación. La configuración y herramientas específicas
 de ese laboratorio están en esta rama; no se presentan como una demo pública.
@@ -371,6 +377,19 @@ Desde `frontend/`, ejecuta las pruebas unitarias y el chequeo de tipos:
 pnpm test
 pnpm typecheck
 ```
+
+`pnpm test` ejecuta también las pruebas del comprobador de arquitectura.
+`pnpm build` comprueba las fronteras antes de verificar tipos y compilar.
+Para ejecutar solo la comprobación:
+
+```sh
+pnpm check:architecture
+```
+
+El código compartido no depende de funcionalidades; las funcionalidades acceden
+a otras por su entrada pública. Los directorios antiguos permanecen en transición;
+la única excepción explícita desde funcionalidades es el import de tipos globales
+de Servicios, pendiente de A10.
 
 Para el recorrido de navegador, instala Chromium una vez y ejecuta:
 

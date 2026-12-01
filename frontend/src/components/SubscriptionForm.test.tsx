@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../api";
-import { addCalendarDays, todayInLima } from "../format";
+import { addCalendarDays, todayInLima } from "../shared/lib/format";
 import type { Subscription } from "../types";
 import { SubscriptionFormModal } from "./SubscriptionForm";
 

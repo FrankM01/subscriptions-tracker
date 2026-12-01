@@ -1,8 +1,10 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { api, ApiError } from "../api";
-import { formatMoney, todayInLima } from "../format";
+import { formatMoney, todayInLima } from "../shared/lib/format";
 import type { Utility, UtilityEntry } from "../types";
-import { entryPeriod, formatUtilityPeriod, parseUtilityPeriod, personalAmount } from "../utilities";
+import { entryPeriod } from "../features/utilities";
+import { formatPeriod, parsePeriod } from "../shared/lib/periods";
+import { parseAmount } from "../shared/lib/amounts";
 
 function errorMessage(error: unknown): string {
   return error instanceof ApiError ? error.message : "No se pudo guardar. Intenta nuevamente.";
@@ -70,8 +72,8 @@ export function UtilityEntryForm({ utilityId, period, entry, lastPayment, onCanc
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
-    const parsed = parseUtilityPeriod(selectedPeriod);
-    const normalized = personalAmount(amount);
+    const parsed = parsePeriod(selectedPeriod);
+    const normalized = parseAmount(amount);
     if (!parsed) { setError("Selecciona un mes y año válidos desde 1900."); return; }
     if (!normalized) { setError("Ingresa tu monto mayor a cero, con hasta dos decimales y un máximo de S/ 9,999,999.99."); return; }
     if (paid && (!paidDate || paidDate > todayInLima())) { setError("La fecha de pago debe ser hoy o una fecha anterior."); return; }
@@ -90,7 +92,7 @@ export function UtilityEntryForm({ utilityId, period, entry, lastPayment, onCanc
       <label className="field"><span>Período del servicio</span><input autoFocus required type="month" min="1900-01" max="9999-12" value={selectedPeriod} onChange={(event) => setSelectedPeriod(event.target.value)} /></label>
       <label className="field"><span>Mi monto (S/)</span><input required inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="0.00" /></label>
     </div>
-    {!entry && lastPayment && <p className="utility-help">Último pago: {formatMoney(lastPayment.amount)} · {formatUtilityPeriod(entryPeriod(lastPayment))}. Ingresa el monto que te corresponde ahora.</p>}
+    {!entry && lastPayment && <p className="utility-help">Último pago: {formatMoney(lastPayment.amount)} · {formatPeriod(entryPeriod(lastPayment))}. Ingresa el monto que te corresponde ahora.</p>}
     <label className="field"><span>Vencimiento (opcional)</span><input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} /></label>
     {!entry && <label className="utility-checkbox"><input checked={paid} type="checkbox" onChange={(event) => setPaid(event.target.checked)} />Ya pagué este período</label>}
     {paid && <label className="field"><span>Fecha real del pago</span><input type="date" required max={todayInLima()} value={paidDate} onChange={(event) => setPaidDate(event.target.value)} /></label>}
@@ -109,7 +111,7 @@ export function UtilityPaymentForm({ utilityId, entry, onCancel, onSaved }: {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
-    const normalized = personalAmount(amount);
+    const normalized = parseAmount(amount);
     if (!normalized) { setError("Ingresa un monto positivo con hasta dos decimales (máximo S/ 9,999,999.99)."); return; }
     if (!paidDate || paidDate > todayInLima()) { setError("La fecha de pago no puede estar en el futuro."); return; }
     setBusy(true); setError("");
@@ -120,7 +122,7 @@ export function UtilityPaymentForm({ utilityId, entry, onCancel, onSaved }: {
     finally { setBusy(false); }
   }
   return <FormPanel title="Confirmar pago" busy={busy} error={error} onSubmit={(event) => void submit(event)} onCancel={onCancel} submitLabel="Guardar pago">
-    <p className="utility-help">Período del servicio: {formatUtilityPeriod(entryPeriod(entry))}. La fecha del pago puede pertenecer a otro mes.</p>
+    <p className="utility-help">Período del servicio: {formatPeriod(entryPeriod(entry))}. La fecha del pago puede pertenecer a otro mes.</p>
     <label className="field"><span>Monto que pagué (S/)</span><input autoFocus required inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} /></label>
     <label className="field"><span>Fecha real del pago</span><input type="date" required max={todayInLima()} value={paidDate} onChange={(event) => setPaidDate(event.target.value)} /></label>
   </FormPanel>;

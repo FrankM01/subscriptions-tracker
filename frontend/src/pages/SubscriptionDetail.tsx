@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, ApiError } from "../api";
-import { ConfirmDialog } from "../components/Modal";
+import { ConfirmDialog } from "../shared/ui/Modal";
 import { RenewalConfirmationModal } from "../components/RenewalConfirmationModal";
 import { SubscriptionFormModal } from "../components/SubscriptionForm";
-import { EmptyState, ErrorState, LoadingState } from "../components/Feedback";
-import { Icon } from "../components/Icon";
-import { formatDate, formatMoney } from "../format";
+import { EmptyState, ErrorState, LoadingState } from "../shared/ui/Feedback";
+import { Icon } from "../shared/ui/Icon";
+import { formatDate, formatMoney } from "../shared/lib/format";
 import type { RenewalEntry, Subscription } from "../types";
 
 export function SubscriptionDetail() {

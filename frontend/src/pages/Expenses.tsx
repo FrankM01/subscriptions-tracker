@@ -3,19 +3,19 @@ import { Link, useSearchParams } from "react-router-dom";
 import { api, ApiError } from "../api";
 import { ExpenseAnalysis } from "../components/ExpenseAnalysis";
 import { ExpenseForm } from "../components/ExpenseForms";
-import { EmptyState, ErrorState, LoadingState } from "../components/Feedback";
-import { Icon } from "../components/Icon";
+import { EmptyState, ErrorState, LoadingState } from "../shared/ui/Feedback";
+import { Icon } from "../shared/ui/Icon";
 import { expenseError, useExpenseCategories } from "../expenses";
-import { formatDate, formatMoney, todayInLima } from "../format";
+import { formatDate, formatMoney, todayInLima } from "../shared/lib/format";
 import type { Expense, ExpensePage } from "../types";
-import { formatUtilityPeriod, parseUtilityPeriod } from "../utilities";
+import { formatPeriod, parsePeriod } from "../shared/lib/periods";
 
 type Editor = { kind: "new" } | { kind: "edit" | "void" | "restore"; expense: Expense } | null;
 const PAGE_SIZE = 50;
 
 export function Expenses() {
   const [params, setParams] = useSearchParams();
-  const period = parseUtilityPeriod(params.get("period")) ? params.get("period")! : todayInLima().slice(0, 7);
+  const period = parsePeriod(params.get("period")) ? params.get("period")! : todayInLima().slice(0, 7);
   const analysis = params.get("view") === "analysis";
   const categoryId = params.get("category_id") ?? "";
   const subcategoryId = params.get("subcategory_id") ?? "";
@@ -39,7 +39,7 @@ export function Expenses() {
     if (analysis) return;
     let active = true;
     setLoading(true); setError("");
-    const selected = parseUtilityPeriod(period)!;
+    const selected = parsePeriod(period)!;
     api.listExpenses({ ...selected, category_id: categoryId || undefined, subcategory_id: subcategoryId || undefined,
       search, state, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE }).then((value) => {
       if (!active) return;
@@ -60,7 +60,7 @@ export function Expenses() {
     });
   }
   function saved(expense: Expense, another: boolean) {
-    setNotice(`Gasto guardado. Mostrando ${formatUtilityPeriod(expense.expense_date.slice(0, 7))}.`);
+    setNotice(`Gasto guardado. Mostrando ${formatPeriod(expense.expense_date.slice(0, 7))}.`);
     setActionError("");
     if (!another) setEditor(null);
     setParams({ period: expense.expense_date.slice(0, 7) });
@@ -105,7 +105,7 @@ export function Expenses() {
     </nav>
     <section className="expense-filters" aria-label="Filtros de gastos">
       <div className="utility-controls">
-        <label className="field"><span>Mes de gastos</span><input required type="month" min="1900-01" max="9999-12" disabled={disabled} value={period} onChange={(event) => { if (parseUtilityPeriod(event.target.value)) changeFilters({ period: event.target.value }); }} /></label>
+        <label className="field"><span>Mes de gastos</span><input required type="month" min="1900-01" max="9999-12" disabled={disabled} value={period} onChange={(event) => { if (parsePeriod(event.target.value)) changeFilters({ period: event.target.value }); }} /></label>
         <label className="field"><span>Filtrar categoría</span><select disabled={disabled || catalog.loading || !!catalog.error} value={categoryId} onChange={(event) => changeFilters({ category_id: event.target.value, subcategory_id: "" })}><option value="">Todas las categorías</option>{catalog.categories.map((category) => <option key={category.category_id} value={category.category_id}>{category.name}{!category.is_active ? " (archivada)" : ""}</option>)}</select></label>
         <label className="field"><span>Filtrar subcategoría</span><select disabled={disabled || !categoryId} value={subcategoryId} onChange={(event) => changeFilters({ subcategory_id: event.target.value })}><option value="">Todas las subcategorías</option>{selectedCategory?.subcategories.map((child) => <option key={child.subcategory_id} value={child.subcategory_id}>{child.name}{!child.is_active || !selectedCategory.is_active ? " (archivada)" : ""}</option>)}</select></label>
         {!analysis && <label className="field"><span>Estado de gastos</span><select disabled={disabled} value={state} onChange={(event) => changeFilters({ state: event.target.value })}><option value="active">Vigentes</option><option value="voided">Anulados</option><option value="all">Todos</option></select></label>}
@@ -115,7 +115,7 @@ export function Expenses() {
         <button type="button" className="button button-quiet" disabled={disabled} onClick={() => { setSearchDraft(""); setParams(analysis ? { period, view: "analysis" } : { period }); }}>Limpiar filtros</button>
       </form>
     </section>
-    {analysis ? <ExpenseAnalysis filters={{ ...parseUtilityPeriod(period)!, category_id: categoryId || undefined, subcategory_id: subcategoryId || undefined, search }} /> : loading ? <LoadingState label="Cargando gastos…" /> : error ? <ErrorState message={error} onRetry={() => setRevision((value) => value + 1)} /> : result && <section className="list-panel" aria-label="Historial de gastos">
+    {analysis ? <ExpenseAnalysis filters={{ ...parsePeriod(period)!, category_id: categoryId || undefined, subcategory_id: subcategoryId || undefined, search }} /> : loading ? <LoadingState label="Cargando gastos…" /> : error ? <ErrorState message={error} onRetry={() => setRevision((value) => value + 1)} /> : result && <section className="list-panel" aria-label="Historial de gastos">
       <div className="list-toolbar utility-catalog-toolbar"><h2>Movimientos</h2><span className="results-count">{result.total_count} {result.total_count === 1 ? "gasto" : "gastos"}</span></div>
       {result.items.length === 0 ? <EmptyState title="No hay gastos con estos filtros" message="Selecciona otro mes o registra un gasto. Los anulados se consultan desde Estado de gastos." action={!disabled && available && state === "active" ? { label: "Registrar gasto", onClick: () => setEditor({ kind: "new" }) } : undefined} /> : <div className="expense-days">{[...groups].map(([day, expenses]) => <section className="expense-day" key={day} aria-label={formatDate(day)}>
         <h3>{formatDate(day)}</h3><ul className="utility-history-list">{expenses.map((expense) => {

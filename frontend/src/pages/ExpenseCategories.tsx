@@ -2,8 +2,8 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
 import { ExpenseCategoryForm } from "../components/ExpenseForms";
-import { EmptyState, ErrorState, LoadingState } from "../components/Feedback";
-import { Icon } from "../components/Icon";
+import { EmptyState, ErrorState, LoadingState } from "../shared/ui/Feedback";
+import { Icon } from "../shared/ui/Icon";
 import { expenseError, useExpenseCategories } from "../expenses";
 import type { ExpenseCategory, ExpenseSubcategory } from "../types";
 

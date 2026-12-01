@@ -1,8 +1,8 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { api, ApiError } from "../api";
-import { formatDate, formatMoney, todayInLima } from "../format";
+import { formatDate, formatMoney, todayInLima } from "../shared/lib/format";
 import type { Debt, DebtInstallment } from "../types";
-import { personalAmount } from "../utilities";
+import { parseAmount } from "../shared/lib/amounts";
 
 function message(error: unknown): string {
   return error instanceof ApiError ? error.message : "No se pudo guardar. Intenta nuevamente.";
@@ -47,7 +47,7 @@ export function DebtForm({ debt, onCancel, onSaved }: {
     event.preventDefault();
     if (busy) return;
     if (!name.trim() || !creditor.trim()) { setError("Escribe el nombre de la deuda y la persona a quien pagarás."); return; }
-    const normalized = personalAmount(amount);
+    const normalized = parseAmount(amount);
     if (editable) {
       if (!normalized) { setError("Ingresa una cuota positiva de hasta dos decimales y S/ 9,999,999.99."); return; }
       if (!total || !previous || !Number.isSafeInteger(Number(total)) || !Number.isSafeInteger(Number(previous)) || Number(total) < 1 || Number(total) > 2147483647 || Number(previous) < 0 || count < 0) {

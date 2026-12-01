@@ -1,8 +1,8 @@
 import { useId, useState } from "react";
 import { useExpenseSummary } from "../expenses";
-import { formatDate, formatMoney } from "../format";
+import { formatDate, formatMoney } from "../shared/lib/format";
 import type { ExpenseGroupTotal, ExpenseSummaryFilters } from "../types";
-import { EmptyState, ErrorState, LoadingState } from "./Feedback";
+import { EmptyState, ErrorState, LoadingState } from "../shared/ui/Feedback";
 
 function GroupChart({ title, groups, subcategories = false }: { title: string; groups: ExpenseGroupTotal[]; subcategories?: boolean }) {
   const id = useId();

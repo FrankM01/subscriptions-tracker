@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { api, ApiError } from "../api";
-import { formatDate, todayInLima } from "../format";
+import { formatDate, todayInLima } from "../shared/lib/format";
 import type { Subscription } from "../types";
-import { Icon } from "./Icon";
-import { Modal } from "./Modal";
+import { Icon } from "../shared/ui/Icon";
+import { Modal } from "../shared/ui/Modal";
 
 export function RenewalConfirmationModal({
   subscription,

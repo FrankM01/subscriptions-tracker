@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, ApiError } from "../api";
-import { formatMoney, todayInLima } from "../format";
+import { formatMoney, todayInLima } from "../shared/lib/format";
 import type { UtilityMonthlySummary } from "../types";
-import { formatUtilityPeriod, parseUtilityPeriod } from "../utilities";
-import { ErrorState, LoadingState } from "./Feedback";
+import { formatPeriod, parsePeriod } from "../shared/lib/periods";
+import { ErrorState, LoadingState } from "../shared/ui/Feedback";
 
 export function UtilityDashboardSummary() {
   const period = todayInLima().slice(0, 7);
@@ -16,7 +16,7 @@ export function UtilityDashboardSummary() {
   useEffect(() => {
     let active = true;
     setLoading(true); setError("");
-    const { year, month } = parseUtilityPeriod(period)!;
+    const { year, month } = parsePeriod(period)!;
     api.getUtilityMonthlySummary(year, month).then((result) => {
       if (active) setSummary(result);
     }).catch((caught: unknown) => {
@@ -27,7 +27,7 @@ export function UtilityDashboardSummary() {
 
   return <section className="utility-dashboard" aria-labelledby="utility-dashboard-title">
     <div className="utility-dashboard-heading">
-      <div><h2 id="utility-dashboard-title">Servicios de este mes</h2><p>{formatUtilityPeriod(period)}</p></div>
+      <div><h2 id="utility-dashboard-title">Servicios de este mes</h2><p>{formatPeriod(period)}</p></div>
       <Link className="text-link" to={`/servicios?period=${period}`}>Ver servicios</Link>
     </div>
     {loading ? <LoadingState label="Cargando resumen de servicios…" /> : error ? (

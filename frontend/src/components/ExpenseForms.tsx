@@ -1,9 +1,9 @@
 import { useRef, useState, type FormEvent } from "react";
 import { api } from "../api";
 import { expenseError, expenseQuantity } from "../expenses";
-import { todayInLima } from "../format";
+import { todayInLima } from "../shared/lib/format";
 import type { Expense, ExpenseCategory, ExpenseSubcategory } from "../types";
-import { personalAmount } from "../utilities";
+import { parseAmount } from "../shared/lib/amounts";
 
 export function ExpenseForm({ expense, categories, onCancel, onSaved }: {
   expense?: Expense; categories: ExpenseCategory[]; onCancel: () => void;
@@ -29,7 +29,7 @@ export function ExpenseForm({ expense, categories, onCancel, onSaved }: {
     if (pending.current) return;
     const submitter = (event.nativeEvent as SubmitEvent).submitter;
     const another = !expense && submitter instanceof HTMLButtonElement && submitter.value === "another";
-    const normalized = personalAmount(amount);
+    const normalized = parseAmount(amount);
     const normalizedQuantity = expenseQuantity(quantity);
     if (!description.trim()) { setError("Escribe el producto o la descripción del gasto."); return; }
     if (!normalized) { setError("Ingresa el importe total positivo, con hasta dos decimales y máximo S/ 9,999,999.99."); return; }
