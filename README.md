@@ -53,11 +53,12 @@ Engine para pruebas y mantiene los servicios separados por aplicación. El coman
 `app.main:app` sigue siendo el punto de entrada. La infraestructura de base de datos,
 autenticación, servidor del frontend y utilidades neutrales se ubican en `app/shared`;
 la migración de los módulos de negocio se realiza por etapas según el plan del vault.
-Deudas y Suscripciones están organizados en `app/modules/debts` y
-`app/modules/subscriptions`: dominio y casos de uso sin dependencias de HTTP/ORM,
+Deudas, Suscripciones y Servicios están organizados en `app/modules/debts`,
+`app/modules/subscriptions` y `app/modules/utilities`: dominio y casos de uso sin dependencias de HTTP/ORM,
 contratos de persistencia y adaptadores FastAPI/SQLAlchemy. Sus operaciones conservan
 las transacciones, los bloqueos y el historial; Suscripciones mantiene el día ancla
-y el calendario registrado para validar la reversión de cobros.
+y el calendario registrado para validar la reversión de cobros. Servicios conserva
+el período mensual único y coordina cambios del catálogo y pagos bajo el mismo bloqueo.
 
 El despliegue en AWS es un **entorno personal de aprendizaje**, con acceso
 restringido por IP y autenticación. La configuración y herramientas específicas

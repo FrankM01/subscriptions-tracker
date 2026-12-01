@@ -9,6 +9,7 @@ import pytest
 
 from app.shared.http.auth import get_current_user
 from app.main import app
+from app.services.utility_service import UtilityService
 from app.models.utility import UtilityEntryCreate, UtilityPaymentConfirmation
 from app.repositories.utility_repository import UtilityEntryConflictError, UtilityRepository
 from app.shared.domain.dates import today_in_lima
@@ -171,11 +172,11 @@ def test_simultaneous_commands_have_one_success_and_one_conflict(catalog, operat
         barrier.wait(timeout=5)
         try:
             if operation == "create":
-                result = repository.create_entry(uid, UtilityEntryCreate(year=2025, month=11, amount="45.10"))
+                result = UtilityService(repository).create_entry(uid, UtilityEntryCreate(year=2025, month=11, amount="45.10"))
             elif operation == "confirm":
-                result = repository.confirm_payment(uid, entry["entry_id"], UtilityPaymentConfirmation())
+                result = UtilityService(repository).confirm_payment(uid, entry["entry_id"], UtilityPaymentConfirmation())
             else:
-                result = repository.undo_payment(uid, entry["entry_id"])
+                result = UtilityService(repository).undo_payment(uid, entry["entry_id"])
             return result.status
         except UtilityEntryConflictError:
             return "conflict"

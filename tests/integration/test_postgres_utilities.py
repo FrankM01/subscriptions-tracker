@@ -136,20 +136,20 @@ def test_postgres_serializes_competing_monthly_writes(postgres_utilities, operat
     uid = str(utility.utility_id)
     entry = None
     if operation != "create":
-        entry = repository.create_entry(uid, UtilityEntryCreate(year=2025, month=11, amount="45.10"))
+        entry = UtilityService(repository).create_entry(uid, UtilityEntryCreate(year=2025, month=11, amount="45.10"))
         if operation == "undo":
-            repository.confirm_payment(uid, str(entry.entry_id), UtilityPaymentConfirmation())
+            UtilityService(repository).confirm_payment(uid, str(entry.entry_id), UtilityPaymentConfirmation())
     barrier = Barrier(2)
 
     def run():
         barrier.wait(timeout=10)
         try:
             if operation == "create":
-                result = repository.create_entry(uid, UtilityEntryCreate(year=2025, month=11, amount="45.10"))
+                result = UtilityService(repository).create_entry(uid, UtilityEntryCreate(year=2025, month=11, amount="45.10"))
             elif operation == "confirm":
-                result = repository.confirm_payment(uid, str(entry.entry_id), UtilityPaymentConfirmation())
+                result = UtilityService(repository).confirm_payment(uid, str(entry.entry_id), UtilityPaymentConfirmation())
             else:
-                result = repository.undo_payment(uid, str(entry.entry_id))
+                result = UtilityService(repository).undo_payment(uid, str(entry.entry_id))
             return result.status
         except UtilityEntryConflictError:
             return "conflict"
@@ -164,8 +164,8 @@ def test_postgres_constraints_rollback_and_reversible_migration(postgres_utiliti
     engine, repository, client, config = postgres_utilities
     utility = UtilityService(repository).create(UtilityCreate(name="Gas"))
     uid = str(utility.utility_id)
-    first = repository.create_entry(uid, UtilityEntryCreate(year=2025, month=11, amount="1.10"))
-    second = repository.create_entry(uid, UtilityEntryCreate(year=2025, month=12, amount="2.20"))
+    first = UtilityService(repository).create_entry(uid, UtilityEntryCreate(year=2025, month=11, amount="1.10"))
+    second = UtilityService(repository).create_entry(uid, UtilityEntryCreate(year=2025, month=12, amount="2.20"))
     path = f"/utilities/{uid}/entries/{second.entry_id}"
     assert client.patch(path, json={"month": 11, "amount": "999"}).status_code == 409
     assert repository.list_entries(uid)[0].amount == Decimal("2.20")
