@@ -250,7 +250,7 @@ def test_competing_writes_preserve_valid_states(expenses, operation):
     expense = create(client)
     uid = expense["expense_id"]
     if operation == "restore":
-        repository.set_voided(uid, True)
+        ExpenseService(repository).void(uid)
     barrier = Barrier(2)
 
     def run(index: int) -> str:
@@ -262,13 +262,15 @@ def test_competing_writes_preserve_valid_states(expenses, operation):
                 return "ok" if result.status_code == 201 else str(result.status_code)
             if operation == "archive_vs_create":
                 if index == 0:
-                    repository.update_category(expense["category_id"], ExpenseCategoryUpdate(is_active=False))
+                    ExpenseService(repository).update_category(expense["category_id"], ExpenseCategoryUpdate(is_active=False))
                 else:
-                    repository.create(ExpenseCreate.model_validate({
+                    ExpenseService(repository).create(ExpenseCreate.model_validate({
                         "description": "Race", "total_amount": "3", "category_id": expense["category_id"],
                     }))
+            elif operation == "void":
+                ExpenseService(repository).void(uid)
             else:
-                repository.set_voided(uid, operation == "void")
+                ExpenseService(repository).restore(uid)
             return "ok"
         except ExpenseConflictError:
             return "409"
@@ -333,7 +335,7 @@ def test_multiple_pages_reconcile_after_correction_reclassification_and_month_tr
     food, transport = cats["Alimentación"], cats["Transporte"]
     identifiers = set()
     for index in range(55):
-        item = repository.create(ExpenseCreate.model_validate({
+        item = ExpenseService(repository).create(ExpenseCreate.model_validate({
             "description": f"Compra {index:02}", "total_amount": "0.10",
             "quantity": "0.125", "expense_date": "2025-11-01",
             "category_id": food["category_id"],

@@ -7,16 +7,16 @@ from fastapi import FastAPI
 from sqlalchemy.engine import Engine
 
 from app.modules.debts.adapters.persistence.store import SqlAlchemyDebtStore
-from app.repositories.expense_repository import ExpenseRepository
+from app.modules.expenses.adapters.persistence.store import SqlAlchemyExpenseStore
 from app.modules.subscriptions.adapters.persistence.store import SqlAlchemySubscriptionStore
 from app.modules.utilities.adapters.persistence.store import SqlAlchemyUtilityStore
 from app.routers.auth import router as auth_router
 from app.modules.debts.adapters.http.router import router as debts_router
-from app.routers.expenses import categories_router, router as expenses_router
+from app.modules.expenses.adapters.http.router import categories_router, router as expenses_router
 from app.modules.subscriptions.adapters.http.router import router as subscriptions_router
 from app.modules.utilities.adapters.http.router import router as utilities_router
 from app.modules.debts.application.service import DebtService
-from app.services.expense_service import ExpenseService
+from app.modules.expenses.application.service import ExpenseService
 from app.modules.subscriptions.application.service import SubscriptionService
 from app.modules.utilities.application.service import UtilityService
 from app.shared.http.errors import register_error_handlers
@@ -44,7 +44,7 @@ def create_app(*, engine: Engine | None = None,
         app.state.subscription_service = SubscriptionService(SqlAlchemySubscriptionStore(database_engine))
         app.state.utility_service = UtilityService(SqlAlchemyUtilityStore(database_engine))
         app.state.debt_service = DebtService(SqlAlchemyDebtStore(database_engine))
-        app.state.expense_service = ExpenseService(ExpenseRepository(database_engine))
+        app.state.expense_service = ExpenseService(SqlAlchemyExpenseStore(database_engine))
         register_error_handlers(app)
         for router in (auth_router, subscriptions_router, utilities_router, debts_router,
                        expenses_router, categories_router):
