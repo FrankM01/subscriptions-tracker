@@ -86,6 +86,9 @@ def test_postgres_migration_and_renewal_workflows(monkeypatch):
             scheduled_date=date(2026, 1, 31),
             paid_date=date(2026, 1, 31),
         )
+        with pytest.raises(RenewalConflictError, match="pagos registrados"):
+            SubscriptionService(repository).delete(subscription_id)
+        SubscriptionService(repository).undo_latest_renewal(subscription_id)
         assert SubscriptionService(repository).delete(subscription_id) is None
         with test_engine.connect() as connection:
             assert connection.scalar(text("SELECT count(*) FROM renewals")) == 0

@@ -105,10 +105,10 @@ def test_competing_writes_preserve_schedule_history_and_parent(subscription_app,
         with pytest.raises(RenewalConflictError, match="schedule changed"):
             service.undo_latest_renewal(uid)
     else:
-        assert outcomes in (["notfound", "ok"], ["ok", "ok"])
-        assert service.list_all() == []
+        assert outcomes == ["conflict", "ok"]
+        assert len(service.list_all()) == 1
         with engine.connect() as connection:
-            assert connection.scalar(text("SELECT count(*) FROM renewals WHERE subscription_id=:id"), {"id": uid}) == 0
+            assert connection.scalar(text("SELECT count(*) FROM renewals WHERE subscription_id=:id"), {"id": uid}) == 2
 
 
 @pytest.mark.parametrize("operation", ["confirm", "undo"])
@@ -137,3 +137,33 @@ def test_sql_failure_rolls_back_history_and_schedule_with_sanitized_error(subscr
     finally:
         event.remove(engine, "before_cursor_execute", fail_second_write)
     assert (service.list_all(), service.list_renewals(uid)) == before
+
+
+def test_unpaid_delete_racing_first_confirmation_never_erases_a_payment(subscription_app):
+    service, _, engine = subscription_app
+    subscription = service.create(SubscriptionCreate(
+        name='Carrera inicial', cost=Decimal('10.00'), billing_cycle=BillingCycle.monthly,
+        renewal_date=today_in_lima() + timedelta(days=1),
+    ))
+    uid = str(subscription.subscription_id)
+    start = Barrier(2)
+    def write(index):
+        start.wait(timeout=10)
+        try:
+            if index == 0:
+                service.delete(uid)
+                return 'deleted'
+            service.confirm_renewal(uid, RenewalConfirmation(scheduled_date=subscription.renewal_date))
+            return 'confirmed'
+        except (RenewalConflictError, SubscriptionNotFoundError):
+            return 'conflict'
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        outcomes = sorted(executor.map(write, range(2)))
+    with engine.connect() as connection:
+        payments = connection.scalar(text('SELECT count(*) FROM renewals WHERE subscription_id=:id'), {'id':uid})
+    if 'confirmed' in outcomes:
+        assert outcomes == ['confirmed', 'conflict']
+        assert len(service.list_all()) == 1 and payments == 1
+    else:
+        assert outcomes == ['conflict', 'deleted']
+        assert service.list_all() == [] and payments == 0

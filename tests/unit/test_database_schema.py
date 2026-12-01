@@ -57,6 +57,7 @@ def test_initial_migration_creates_tables_and_constraints(tmp_path, monkeypatch)
             "expense_categories",
             "expense_subcategories",
             "expenses",
+            "income_accounts", "income_categories", "incomes",
         }
         assert any(
             fk.get("options", {}).get("ondelete") == "CASCADE"

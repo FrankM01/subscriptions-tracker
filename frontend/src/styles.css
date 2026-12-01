@@ -390,7 +390,7 @@ svg { width: 19px; height: 19px; flex: 0 0 auto; }
   .history-description small { font-size: 9px; }
   .history-amount { font-size: 10px; }
   .undo-button { grid-column: 2 / -1; justify-self: start; margin: -4px 0 8px; }
-  .mobile-nav { position: fixed; inset: auto 0 0; z-index: 20; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 7px max(20px, env(safe-area-inset-right)) calc(7px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); border-top: 1px solid var(--line); background: var(--mobile-nav-bg); backdrop-filter: blur(12px); }
+  .mobile-nav { position: fixed; inset: auto 0 0; z-index: 20; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 7px max(20px, env(safe-area-inset-right)) calc(7px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); border-top: 1px solid var(--line); background: var(--mobile-nav-bg); backdrop-filter: blur(12px); }
   .mobile-nav-link { display: grid; justify-items: center; gap: 4px; padding: 5px 0; color: var(--muted); font-size: 9px; font-weight: 600; }
   .mobile-nav-link svg { width: 19px; height: 19px; }
   .mobile-nav-link.active { color: var(--accent); }
@@ -585,3 +585,38 @@ textarea:focus-visible, summary:focus-visible { outline: 3px solid var(--focus);
 .summary-amount { color: var(--banner-data); }
 .expense-bar-fill, .expense-point { fill: var(--data-accent); }
 .expense-line { stroke: var(--data-accent); }
+
+/* Monthly balance: one equation, with supporting cash-flow rows. */
+.monthly-balance { margin-bottom: 32px; padding: 28px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.balance-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
+.balance-heading h2 { margin: 0 0 8px; font-size: 1.4rem; }
+.balance-heading p { margin: 0; color: var(--muted); line-height: 1.6; }
+.balance-period { display: grid; gap: 8px; color: var(--secondary); font-size: .8rem; font-weight: 600; }
+.balance-period input { width: 190px; padding: 12px; border: 1px solid var(--control-line); border-radius: 8px; color: var(--ink); background: var(--surface); }
+.balance-equation { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 24px; margin: 28px 0; }
+.balance-equation > div { min-width: 0; }
+.balance-equation dt { color: var(--secondary); margin-bottom: 12px; line-height: 1.5; }
+.balance-equation dd { margin: 0; font-size: clamp(1.4rem, 2.5vw, 2rem); font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.balance-result dd { color: var(--data-accent); }
+.balance-negative dd, .balance-warning { color: var(--red); }
+.balance-breakdown { border-top: 1px solid var(--line); padding-top: 20px; }
+.balance-breakdown summary { cursor: pointer; color: var(--secondary); padding: 4px 0; }
+.balance-breakdown summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.balance-breakdown dl { margin: 16px 0 0; }
+.balance-breakdown dl > div { display: flex; justify-content: space-between; gap: 20px; padding: 10px 0; }
+.balance-breakdown dt { color: var(--secondary); }
+.balance-breakdown dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; }
+.monthly-balance .utility-help { max-width: 75ch; line-height: 1.6; }
+@media (max-width: 760px) {
+  .monthly-balance { padding: 20px; }
+  .balance-heading { flex-direction: column; gap: 20px; }
+  .balance-period, .balance-period input { width: 100%; }
+  .balance-equation { grid-template-columns: 1fr; gap: 18px; }
+  .balance-equation > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
+  .balance-equation dt { margin: 0; flex: 1 1 150px; }
+  .balance-equation dd { margin-left: auto; font-size: 1.35rem; text-align: right; white-space: nowrap; }
+  .balance-breakdown dl > div { flex-wrap: wrap; gap: 8px 16px; }
+  .balance-breakdown dt { flex: 1 1 150px; }
+  .balance-breakdown dd { margin-left: auto; white-space: nowrap; }
+  .balance-result { border-top: 1px solid var(--line); padding-top: 18px; }
+}

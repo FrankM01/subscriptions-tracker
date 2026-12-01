@@ -40,7 +40,7 @@ def test_business_operation_requires_authentication(method, path, monkeypatch):
     # Valid identifiers/query values reach authentication without needing stored data.
     concrete = path
     for name in ("subscription_id", "utility_id", "entry_id", "debt_id", "installment_id",
-                 "expense_id", "category_id", "subcategory_id"):
+                 "expense_id", "category_id", "subcategory_id", "income_id"):
         concrete = concrete.replace("{" + name + "}", str(UUID(int=1)))
     assert "{" not in concrete, f"Add a valid sample for new path parameter: {path}"
     with TestClient(app) as client:

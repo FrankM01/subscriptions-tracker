@@ -48,7 +48,7 @@ test("completes the subscription lifecycle through the web app", async ({ page }
   await page.getByRole("button", { name: "Guardar cambios" }).click();
   await expect(page.getByRole("heading", { name: "Internet actualizado" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Desactivar" }).click();
+  await page.getByRole("button", { name: "Archivar" }).click();
   await expect(page.getByText("Inactiva")).toBeVisible();
   await page.getByRole("button", { name: "Reactivar" }).click();
   const activeToggle = page.getByLabel(/Suscripción activa/);

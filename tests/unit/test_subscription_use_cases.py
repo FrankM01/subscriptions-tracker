@@ -227,7 +227,7 @@ def test_stale_confirmation_is_rejected_without_new_history(subscriptions):
 @pytest.mark.parametrize("operation", ["initial", "pending", "confirm", "update", "undo", "delete"])
 def test_failed_commit_preserves_subscription_schedule_and_history(subscriptions, operation):
     service, store, _ = subscriptions
-    result = paid(service)
+    result = service.create(command()) if operation == "delete" else paid(service)
     uid = str(result.subscription_id)
     before = deepcopy((store.states, store.renewals))
     store.fail_commit = True
@@ -298,10 +298,14 @@ def test_summary_and_alerts_use_active_subscriptions_and_injected_today(subscrip
     assert [(row.name, row.days_until_renewal) for row in service.get_alerts()] == [("Vencida", -400), ("Anual", 30)]
 
 
-def test_delete_removes_history_and_missing_commands_have_no_effect(subscriptions):
+def test_delete_protects_history_and_unpaid_delete_still_works(subscriptions):
     service, store, _ = subscriptions
     result = paid(service)
     uid = str(result.subscription_id)
+    with pytest.raises(RenewalConflictError, match="pagos registrados"):
+        service.delete(uid)
+    assert len(service.list_renewals(uid)) == 1
+    service.undo_latest_renewal(uid)
     service.delete(uid)
     assert store.states == {} and store.renewals == {}
     for operation in (lambda: service.delete(uid), lambda: service.list_renewals(uid)):

@@ -46,8 +46,8 @@ export function SubscriptionDetail() {
         <div className="detail-title-group"><span className="service-avatar avatar-large">{subscription.name.trim().charAt(0).toUpperCase() || "S"}</span><div><div className="eyebrow">DETALLE DE SUSCRIPCIÓN</div><h1>{subscription.name}</h1><span className={`status-badge ${subscription.is_active ? "badge-active" : "badge-inactive"}`}><span />{subscription.is_active ? "Activa" : "Inactiva"}</span></div></div>
         <div className="detail-actions">
           <button className="button button-quiet" onClick={() => setModal("edit")} type="button">Editar</button>
-          <button className="button button-quiet" disabled={busy} onClick={() => void toggleActive()} type="button">{busy ? "Guardando…" : subscription.is_active ? "Desactivar" : "Reactivar"}</button>
-          <button className="button button-danger-quiet" onClick={() => setModal("delete")} type="button">Eliminar</button>
+          <button className="button button-quiet" disabled={busy} onClick={() => void toggleActive()} type="button">{busy ? "Guardando…" : subscription.is_active ? "Archivar" : "Reactivar"}</button>
+          {renewals.length === 0 && <button className="button button-danger-quiet" onClick={() => setModal("delete")} type="button">Eliminar</button>}
         </div>
       </div>
       {actionError && <div className="inline-error" role="alert">{actionError}<button aria-label="Cerrar mensaje" onClick={() => setActionError("")} type="button"><Icon name="close" /></button></div>}
@@ -59,6 +59,7 @@ export function SubscriptionDetail() {
         {subscription.is_active && <button className="button button-primary detail-confirm" onClick={() => setModal("confirm")} type="button"><Icon name="check" />Confirmar cobro</button>}
       </section>
 
+      {renewals.length > 0 && <p className="utility-help">Esta suscripción tiene pagos registrados y no se puede eliminar. Puedes archivarla para conservar su historial y el saldo mensual.</p>}
       <section className="history-panel">
         <div className="panel-heading"><div><div className="eyebrow">REGISTRO DE PAGOS</div><h2>Historial</h2></div><span className="count-pill">{renewals.length} {renewals.length === 1 ? "pago" : "pagos"}</span></div>
         {renewals.length === 0 ? <EmptyState title="Aún no hay pagos registrados" message="Cuando confirmes una renovación, aparecerá aquí con su fecha e importe pagados." /> : (
@@ -82,7 +83,7 @@ export function SubscriptionDetail() {
       />}
       {modal === "delete" && <ConfirmDialog
         title="Eliminar suscripción"
-        message={`Se eliminará ${subscription.name} y todo su historial. Esta acción no se puede deshacer.`}
+        message={`Se eliminará ${subscription.name} solo si no tiene pagos registrados. Si tiene historial, cancela y usa Archivar para conservarlo. Esta acción no se puede deshacer.`}
         confirmLabel="Eliminar definitivamente"
         destructive
         busy={busy}

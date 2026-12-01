@@ -30,6 +30,9 @@ export function Shell() {
           <NavLink to="/gastos" className={({ isActive }) => `nav-link${isActive ? " active" : ""}`}>
             <Icon name="expenses" /><span>Gastos diarios</span>
           </NavLink>
+          <NavLink to="/ingresos" className={({ isActive }) => `nav-link${isActive ? " active" : ""}`}>
+            <Icon name="income" /><span>Ingresos</span>
+          </NavLink>
         </nav>
         <div className="sidebar-bottom">
           <span className="local-dot" />
@@ -54,8 +57,8 @@ export function Shell() {
         <NavLink to="/" end className={({ isActive }) => `mobile-nav-link${isActive ? " active" : ""}`}>
           <Icon name="overview" /><span>Resumen</span>
         </NavLink>
-        <NavLink to="/suscripciones" className={({ isActive }) => `mobile-nav-link${isActive ? " active" : ""}`}>
-          <Icon name="subscriptions" /><span>Suscripciones</span>
+        <NavLink to="/suscripciones" aria-label="Suscripciones" className={({ isActive }) => `mobile-nav-link${isActive ? " active" : ""}`}>
+          <Icon name="subscriptions" /><span>Suscrip.</span>
         </NavLink>
         <NavLink to="/servicios" className={({ isActive }) => `mobile-nav-link${isActive ? " active" : ""}`}>
           <Icon name="utilities" /><span>Servicios</span>
@@ -65,6 +68,9 @@ export function Shell() {
         </NavLink>
         <NavLink to="/gastos" aria-label="Gastos diarios" className={({ isActive }) => `mobile-nav-link${isActive ? " active" : ""}`}>
           <Icon name="expenses" /><span>Gastos</span>
+        </NavLink>
+        <NavLink to="/ingresos" className={({ isActive }) => `mobile-nav-link${isActive ? " active" : ""}`}>
+          <Icon name="income" /><span>Ingresos</span>
         </NavLink>
       </nav>
     </div>

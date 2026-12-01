@@ -7,7 +7,7 @@ from uuid import uuid4
 from app.modules.subscriptions.application.ports import SubscriptionStore
 from app.modules.subscriptions.domain.alerts import AlertEngine
 from app.modules.subscriptions.domain.costs import CostCalculator
-from app.modules.subscriptions.domain.errors import SubscriptionStorageError, SubscriptionValidationError
+from app.modules.subscriptions.domain.errors import RenewalConflictError, SubscriptionStorageError, SubscriptionValidationError
 from app.modules.subscriptions.domain.lifecycle import SubscriptionState, confirm, undo
 from app.modules.subscriptions.domain.models import (
     RenewalAlert, RenewalConfirmation, RenewalEntry, Subscription,
@@ -70,6 +70,8 @@ class SubscriptionService:
         self._check_availability()
         with self._store.transaction(subscription_id) as unit:
             unit.load(subscription_id)
+            if unit.latest_renewal(subscription_id) is not None:
+                raise RenewalConflictError("Esta suscripción tiene pagos registrados. Archívala para conservar su historial y el saldo mensual.")
             unit.delete(subscription_id)
 
     def confirm_renewal(self, subscription_id: str, data: RenewalConfirmation) -> RenewalEntry:

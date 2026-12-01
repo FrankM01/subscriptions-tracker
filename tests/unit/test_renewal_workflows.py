@@ -224,15 +224,16 @@ def test_reactivation_requires_a_future_renewal_date_review():
         assert reactivated.renewal_date == reviewed_date
 
 
-def test_permanent_delete_cascades_to_renewal_history():
+def test_permanent_delete_preserves_paid_history():
     with temporary_repository() as repository:
         subscription = make_subscription()
         seed_subscription(repository, subscription)
         subscription_id = str(subscription.subscription_id)
         confirm_subscription(repository, subscription_id, date(2025, 1, 31), today_in_lima())
 
-        assert SubscriptionService(repository).delete(subscription_id) is None
-        assert subscription_history(repository, subscription_id) == []
+        with pytest.raises(RenewalConflictError, match="pagos registrados"):
+            SubscriptionService(repository).delete(subscription_id)
+        assert len(subscription_history(repository, subscription_id)) == 1
 
 
 def test_concurrent_confirmation_of_same_period_has_one_winner(tmp_path):

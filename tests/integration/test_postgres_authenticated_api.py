@@ -144,7 +144,9 @@ def test_protected_subscription_lifecycle_with_valid_and_invalid_tokens(
             deleted = client.delete(
                 f"/subscriptions/{subscription_id}", headers=headers
             )
-            assert deleted.status_code == 204
+            assert deleted.status_code == 409
+            assert client.post(f"/subscriptions/{subscription_id}/renewals/undo", headers=headers).status_code == 200
+            assert client.delete(f"/subscriptions/{subscription_id}", headers=headers).status_code == 204
             assert client.get("/subscriptions", headers=headers).json() == []
 
             # Create an already-paid period through the authenticated PG API.

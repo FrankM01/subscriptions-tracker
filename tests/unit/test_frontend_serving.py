@@ -28,6 +28,11 @@ def test_frontend_routes_serve_index_and_assets_without_capturing_api(tmp_path):
     assert client.get("/servicios/abc-123?period=2025-11").status_code == 200
     assert client.get("/deudas").text == "<html><div id='root'></div></html>"
     assert client.get("/deudas/abc-123?period=2025-11").status_code == 200
+    assert client.get("/ingresos?period=2025-11").status_code == 200
+    assert client.get("/ingresos/categorias").status_code == 200
+    assert client.get("/incomes/not-found").status_code == 404
+    assert client.get("/income-categories/not-found").status_code == 404
+    assert client.get("/income-accounts/not-found").status_code == 404
     assert client.get("/gastos?period=2025-11").status_code == 200
     assert client.get("/gastos/categorias").status_code == 200
     assert client.get("/suscripciones/abc-123").status_code == 200
