@@ -6,7 +6,7 @@ from sqlalchemy.dialects import postgresql
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import IntegrityError
 
-from app.database import Base, DEFAULT_DATABASE_PATH, get_database_url, make_engine
+from app.shared.infrastructure.database import Base, DEFAULT_DATABASE_PATH, get_database_url, make_engine
 from app import db_models  # noqa: F401 - register schema metadata
 from app.db_models import SubscriptionRecord
 

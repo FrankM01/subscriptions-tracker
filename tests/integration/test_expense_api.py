@@ -16,15 +16,15 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 from sqlalchemy.engine import make_url
 
-from app import auth
-from app.auth import get_current_user
-from app.database import DEFAULT_DATABASE_PATH, make_engine
+from app.shared.http import auth
+from app.shared.http.auth import get_current_user
+from app.shared.infrastructure.database import DEFAULT_DATABASE_PATH, make_engine
 from app.main import app
 from app.models.expense import ExpenseCategoryCreate, ExpenseCategoryUpdate, ExpenseCreate
 from app.repositories.expense_repository import ExpenseConflictError, ExpenseRepository
 from app.routers.expenses import get_service
 from app.services.expense_service import ExpenseService
-from app.utils.dates import today_in_lima
+from app.shared.domain.dates import today_in_lima
 
 MONTH = "year=2025&month=11"
 

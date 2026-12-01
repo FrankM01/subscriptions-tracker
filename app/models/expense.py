@@ -7,7 +7,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.utils.dates import today_in_lima
+from app.shared.domain.dates import today_in_lima
 
 ExpenseAmount = Annotated[Decimal, Field(gt=0, decimal_places=2, max_digits=9)]
 ExpenseQuantity = Annotated[Decimal, Field(gt=0, decimal_places=3, max_digits=9)]

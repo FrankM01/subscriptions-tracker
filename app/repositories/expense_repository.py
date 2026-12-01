@@ -20,7 +20,7 @@ from app.models.expense import (
     ExpenseCreate, ExpenseDayTotal, ExpenseFilters, ExpenseGroupTotal, ExpenseMonthlySummary,
     ExpensePage, ExpenseSubcategory, ExpenseUpdate,
 )
-from app.utils.dates import today_in_lima
+from app.shared.domain.dates import today_in_lima
 
 
 class ExpenseNotFoundError(LookupError):

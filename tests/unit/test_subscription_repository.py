@@ -100,7 +100,7 @@ def test_is_unavailable_without_an_engine():
 
 
 def test_data_survives_repository_recreation(tmp_path):
-    from app.database import Base, make_engine
+    from app.shared.infrastructure.database import Base, make_engine
     from app import db_models  # noqa: F401
     from app.repositories.subscription_repository import SubscriptionRepository
 

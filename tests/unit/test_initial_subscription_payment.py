@@ -10,16 +10,15 @@ from sqlalchemy.exc import IntegrityError
 
 from app.db_models import RenewalRecord
 from app.main import app
-from app.routers import subscriptions
 from app.services.subscription_service import SubscriptionService
-from app.utils.dates import today_in_lima
+from app.shared.domain.dates import today_in_lima
 from tests.helpers import temporary_repository
 
 
 @pytest.fixture
 def paid_api(monkeypatch):
     with temporary_repository() as repository:
-        monkeypatch.setattr(subscriptions, "_service", SubscriptionService(repository))
+        monkeypatch.setattr(app.state, "subscription_service", SubscriptionService(repository))
         with TestClient(app) as client:
             yield client, repository
 

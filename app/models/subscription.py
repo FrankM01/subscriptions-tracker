@@ -5,7 +5,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from app.utils.dates import today_in_lima
+from app.shared.domain.dates import today_in_lima
 
 
 class BillingCycle(str, Enum):

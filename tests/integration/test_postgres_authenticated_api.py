@@ -15,13 +15,13 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 from sqlalchemy.engine import make_url
 
-from app import auth, main
-from app.auth import get_current_user
-from app.database import DEFAULT_DATABASE_PATH, make_engine
+from app import main
+from app.shared.http import auth
+from app.shared.http.auth import get_current_user
+from app.shared.infrastructure.database import DEFAULT_DATABASE_PATH, make_engine
 from app.repositories.subscription_repository import SubscriptionRepository
-from app.routers.subscriptions import set_service
 from app.services.subscription_service import SubscriptionService
-from app.utils.dates import today_in_lima
+from app.shared.domain.dates import today_in_lima
 
 
 PROJECT_ROOT = DEFAULT_DATABASE_PATH.parent.parent
@@ -60,8 +60,7 @@ def test_protected_subscription_lifecycle_with_valid_and_invalid_tokens(
 
         command.upgrade(Config(str(PROJECT_ROOT / "alembic.ini")), "head")
         test_engine = make_engine(scoped_url)
-        original_service = main.service
-        set_service(SubscriptionService(SubscriptionRepository(test_engine)))
+        monkeypatch.setattr(main.app.state, "subscription_service", SubscriptionService(SubscriptionRepository(test_engine)))
 
         signing_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
         monkeypatch.setattr(
@@ -165,7 +164,6 @@ def test_protected_subscription_lifecycle_with_valid_and_invalid_tokens(
             assert client.post(paid_path + "/undo", headers=headers).json()["renewal_date"] == "2025-01-31"
             assert client.get(paid_path, headers=headers).json() == []
     finally:
-        set_service(original_service) if "original_service" in locals() else None
         if test_engine is not None:
             test_engine.dispose()
         try:

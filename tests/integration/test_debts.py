@@ -19,15 +19,15 @@ from sqlalchemy import event, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import IntegrityError
 
-from app import auth
-from app.auth import get_current_user
-from app.database import DEFAULT_DATABASE_PATH, make_engine
+from app.shared.http import auth
+from app.shared.http.auth import get_current_user
+from app.shared.infrastructure.database import DEFAULT_DATABASE_PATH, make_engine
 from app.main import app
 from app.models.debt import DebtCreate, DebtPaymentConfirmation, DebtUpdate
 from app.repositories.debt_repository import DebtConflictError, DebtNotFoundError, DebtRepository
 from app.routers.debts import get_service
 from app.services.debt_service import DebtService
-from app.utils.dates import today_in_lima
+from app.shared.domain.dates import today_in_lima
 
 
 @pytest.fixture(params=["sqlite", "postgres"])

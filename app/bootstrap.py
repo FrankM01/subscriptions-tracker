@@ -1,0 +1,58 @@
+"""Composition root for independent application instances."""
+
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI
+from sqlalchemy.engine import Engine
+
+from app.repositories.debt_repository import DebtRepository
+from app.repositories.expense_repository import ExpenseRepository
+from app.repositories.subscription_repository import SubscriptionRepository
+from app.repositories.utility_repository import UtilityRepository
+from app.routers.auth import router as auth_router
+from app.routers.debts import router as debts_router
+from app.routers.expenses import categories_router, router as expenses_router
+from app.routers.subscriptions import router as subscriptions_router
+from app.routers.utilities import router as utilities_router
+from app.services.debt_service import DebtService
+from app.services.expense_service import ExpenseService
+from app.services.subscription_service import SubscriptionService
+from app.services.utility_service import UtilityService
+from app.shared.http.errors import register_error_handlers
+from app.shared.http.frontend import mount_frontend
+from app.shared.infrastructure.database import PROJECT_ROOT, make_engine
+
+
+def create_app(*, engine: Engine | None = None,
+               frontend_distribution: Path | None = None) -> FastAPI:
+    """Build an app; an injected Engine belongs to the caller and is never disposed here."""
+    owns_engine = engine is None
+    database_engine = make_engine() if engine is None else engine
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        try:
+            yield
+        finally:
+            if owns_engine:
+                database_engine.dispose()
+
+    try:
+        app = FastAPI(title="Subscriptions Tracker", version="1.0.0", lifespan=lifespan)
+        app.state.engine = database_engine
+        app.state.subscription_service = SubscriptionService(SubscriptionRepository(database_engine))
+        app.state.utility_service = UtilityService(UtilityRepository(database_engine))
+        app.state.debt_service = DebtService(DebtRepository(database_engine))
+        app.state.expense_service = ExpenseService(ExpenseRepository(database_engine))
+        register_error_handlers(app)
+        for router in (auth_router, subscriptions_router, utilities_router, debts_router,
+                       expenses_router, categories_router):
+            app.include_router(router)
+        distribution = frontend_distribution if frontend_distribution is not None else PROJECT_ROOT / "frontend" / "dist"
+        mount_frontend(app, distribution)
+        return app
+    except Exception:
+        if owns_engine:
+            database_engine.dispose()
+        raise

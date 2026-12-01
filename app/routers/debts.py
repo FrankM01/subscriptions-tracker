@@ -5,7 +5,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, status
 
-from app.auth import get_current_user
+from app.shared.http.auth import get_current_user
 from app.models.debt import (
     DebtCreate, DebtDetail, DebtInstallment, DebtMonthlySummary,
     DebtPaymentConfirmation, DebtPaymentCorrection, DebtUpdate,

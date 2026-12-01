@@ -12,7 +12,7 @@ from urllib.parse import quote
 
 from sqlalchemy.engine import make_url
 
-from app.database import get_database_url
+from app.shared.infrastructure.database import get_database_url
 
 
 REQUIRED_TABLES = {"subscriptions", "renewals"}

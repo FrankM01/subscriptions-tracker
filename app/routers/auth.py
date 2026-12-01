@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.auth import get_public_auth_config
+from app.shared.http.auth import get_public_auth_config
 
 
 router = APIRouter(prefix="/auth", tags=["authentication"])

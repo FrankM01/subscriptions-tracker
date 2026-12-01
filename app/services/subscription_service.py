@@ -19,7 +19,7 @@ from app.repositories.subscription_repository import (
     SubscriptionNotFoundError,
     SubscriptionRepository,
 )
-from app.utils.dates import today_in_lima
+from app.shared.domain.dates import today_in_lima
 
 
 class SubscriptionService:

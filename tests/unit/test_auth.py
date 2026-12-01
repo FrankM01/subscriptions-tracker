@@ -10,7 +10,7 @@ import jwt
 import pytest
 from fastapi import HTTPException
 
-from app import auth
+from app.shared.http import auth
 from app.routers.subscriptions import router as subscriptions_router
 
 

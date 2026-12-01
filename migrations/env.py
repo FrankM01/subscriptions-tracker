@@ -17,7 +17,7 @@ if config.config_file_name is not None:
 # for 'autogenerate' support
 # from myapp import mymodel
 # target_metadata = mymodel.Base.metadata
-from app.database import Base, get_database_url, make_engine
+from app.shared.infrastructure.database import Base, get_database_url, make_engine
 from app import db_models  # noqa: F401 - register ORM tables in Base.metadata
 
 target_metadata = Base.metadata

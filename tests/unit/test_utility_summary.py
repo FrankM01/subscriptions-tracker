@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.auth import get_current_user
+from app.shared.http.auth import get_current_user
 from app.main import app
 from tests.unit.test_utility_catalog import catalog, create_utility  # noqa: F401
 from tests.unit.test_utility_payments import create_entry

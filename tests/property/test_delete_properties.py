@@ -8,9 +8,8 @@ from hypothesis import given, settings, HealthCheck
 from hypothesis import strategies as st
 from fastapi.testclient import TestClient
 
-from app.main import app
-from app.routers.subscriptions import set_service
-from app.services.subscription_service import SubscriptionService
+from app.bootstrap import create_app
+from app.shared.http.auth import get_current_user
 from tests.helpers import temporary_repository, valid_name_strategy
 
 
@@ -70,7 +69,8 @@ def test_deleted_subscription_not_visible(payload: dict):
     Both conditions must hold atomically in the same delete operation.
     """
     with temporary_repository() as repository:
-        set_service(SubscriptionService(repository=repository))
+        app = create_app(engine=repository._engine)
+        app.dependency_overrides[get_current_user] = lambda: {"sub": "property-test-user"}
         client = TestClient(app)
 
         create_response = client.post("/subscriptions", json={

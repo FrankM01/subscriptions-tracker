@@ -16,7 +16,7 @@ from app.models.debt import (
     DebtPaymentCorrection, DebtUpdate,
 )
 from app.services.debt_schedule import build_installments
-from app.utils.dates import today_in_lima
+from app.shared.domain.dates import today_in_lima
 
 
 class DebtNotFoundError(LookupError):

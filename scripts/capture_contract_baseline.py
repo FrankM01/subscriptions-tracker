@@ -20,9 +20,10 @@ def main() -> None:
         previous_url = os.environ.get("SUBSCRIPTIONS_DATABASE_URL")
         os.environ["SUBSCRIPTIONS_DATABASE_URL"] = f"sqlite:///{Path(temporary) / 'unused.db'}"
         try:
-            from app.main import app, engine
+            from app.bootstrap import create_app
             from tests.contracts.baseline import BASELINES, canonical_json, schema_contract
 
+            app = create_app()
             try:
                 BASELINES.mkdir(parents=True, exist_ok=True)
                 app.openapi_schema = None
@@ -33,7 +34,7 @@ def main() -> None:
                     (BASELINES / name).write_text(canonical_json(contract))
                     print(f"Captured tests/contracts/fixtures/{name}")
             finally:
-                engine.dispose()
+                app.state.engine.dispose()
         finally:
             if previous_url is None:
                 os.environ.pop("SUBSCRIPTIONS_DATABASE_URL", None)

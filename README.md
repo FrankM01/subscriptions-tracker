@@ -48,6 +48,12 @@ Navegador → React + TypeScript → FastAPI → PostgreSQL (aplicación)
                            └──────────→ PostgreSQL (identidad)
 ```
 
+El backend se construye con `app.bootstrap.create_app`, que permite inyectar un
+Engine para pruebas y mantiene los servicios separados por aplicación. El comando
+`app.main:app` sigue siendo el punto de entrada. La infraestructura de base de datos,
+autenticación, servidor del frontend y utilidades neutrales se ubican en `app/shared`;
+la migración de los módulos de negocio se realiza por etapas según el plan del vault.
+
 El despliegue en AWS es un **entorno personal de aprendizaje**, con acceso
 restringido por IP y autenticación. La configuración y herramientas específicas
 de ese laboratorio están en esta rama; no se presentan como una demo pública.
@@ -394,6 +400,16 @@ que existan las tablas antes de iniciar FastAPI.
 ```sh
 .venv/bin/python -m pytest -q
 ```
+
+La suite comprueba también las fronteras de imports del código compartido y los
+módulos migrados. Para ejecutar esa comprobación por separado:
+
+```sh
+.venv/bin/python -m scripts.check_architecture
+```
+
+Las capas antiguas siguen en transición hasta A12; el núcleo modular permite
+dependencias de biblioteca estándar y Pydantic, sin FastAPI ni SQLAlchemy.
 
 Las referencias automatizadas anteriores al refactor están en
 `tests/contracts/fixtures/`: OpenAPI y esquema de SQLite/PostgreSQL. La suite

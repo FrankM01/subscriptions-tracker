@@ -7,18 +7,17 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from app.models.subscription import BillingCycle, Subscription
-from app.routers.subscriptions import set_service
 from app.services.renewal_calculator import calculate_next_renewal_date
 from app.services.subscription_service import SubscriptionService
-from app.utils.dates import today_in_lima
+from app.shared.domain.dates import today_in_lima
 from tests.helpers import temporary_repository
 
 
 @pytest.fixture()
-def api_context():
+def api_context(monkeypatch):
     with temporary_repository() as repository:
         service = SubscriptionService(repository)
-        set_service(service)
+        monkeypatch.setattr(app.state, "subscription_service", service)
         yield repository, TestClient(app)
 
 

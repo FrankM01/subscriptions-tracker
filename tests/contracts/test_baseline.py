@@ -6,7 +6,7 @@ from uuid import UUID
 import pytest
 from fastapi.testclient import TestClient
 
-from app.auth import get_current_user
+from app.shared.http.auth import get_current_user
 from app.main import app
 from tests.contracts.baseline import BASELINES, canonical_json, schema_contract
 

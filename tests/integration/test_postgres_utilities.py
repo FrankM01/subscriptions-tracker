@@ -18,9 +18,9 @@ from sqlalchemy import inspect, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import IntegrityError
 
-from app import auth
-from app.auth import get_current_user
-from app.database import DEFAULT_DATABASE_PATH, make_engine
+from app.shared.http import auth
+from app.shared.http.auth import get_current_user
+from app.shared.infrastructure.database import DEFAULT_DATABASE_PATH, make_engine
 from app.main import app
 from app.models.utility import UtilityCreate, UtilityEntryCreate, UtilityPaymentConfirmation
 from app.repositories.utility_repository import UtilityEntryConflictError, UtilityRepository

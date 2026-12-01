@@ -16,7 +16,7 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
 from app import db_models  # noqa: F401 - register ORM metadata
-from app.database import Base, DEFAULT_DATABASE_PATH, make_engine
+from app.shared.infrastructure.database import Base, DEFAULT_DATABASE_PATH, make_engine
 from app.db_models import RenewalRecord, SubscriptionRecord
 from app.repositories.subscription_repository import SubscriptionRepository
 from app.sqlite_to_postgres import MigrationError, migrate_sqlite_to_postgres

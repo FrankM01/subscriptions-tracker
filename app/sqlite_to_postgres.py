@@ -17,7 +17,7 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.exc import SQLAlchemyError
 
 from app import db_models  # noqa: F401 - register ORM metadata
-from app.database import PROJECT_ROOT, get_database_url, make_engine
+from app.shared.infrastructure.database import PROJECT_ROOT, get_database_url, make_engine
 from app.db_models import RenewalRecord, SubscriptionRecord
 from app.database_operations import validate_database
 

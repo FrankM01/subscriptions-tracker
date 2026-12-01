@@ -14,7 +14,7 @@ from app.models.utility import (
     Utility, UtilityEntry, UtilityEntryCreate, UtilityEntryUpdate,
     UtilityMonthlySummary, UtilityPaymentConfirmation, UtilityUpdate,
 )
-from app.utils.dates import today_in_lima
+from app.shared.domain.dates import today_in_lima
 
 
 class UtilityNotFoundError(LookupError):

@@ -6,7 +6,7 @@ from uuid import uuid4
 import pytest
 from fastapi import HTTPException
 
-from app.database import Base, make_engine
+from app.shared.infrastructure.database import Base, make_engine
 from app import db_models  # noqa: F401 - register ORM metadata
 from app.models.subscription import (
     BillingCycle,
@@ -20,7 +20,7 @@ from app.repositories.subscription_repository import (
     SubscriptionRepository,
 )
 from app.services.subscription_service import SubscriptionService
-from app.utils.dates import today_in_lima
+from app.shared.domain.dates import today_in_lima
 from tests.helpers import temporary_repository
 
 

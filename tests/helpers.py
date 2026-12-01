@@ -4,7 +4,7 @@ from contextlib import contextmanager
 from collections.abc import Iterator
 
 from app import db_models  # noqa: F401 - register ORM metadata
-from app.database import Base, make_engine
+from app.shared.infrastructure.database import Base, make_engine
 from app.repositories.subscription_repository import SubscriptionRepository
 from hypothesis import strategies as st
 

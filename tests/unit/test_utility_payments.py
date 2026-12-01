@@ -7,11 +7,11 @@ from uuid import uuid4
 
 import pytest
 
-from app.auth import get_current_user
+from app.shared.http.auth import get_current_user
 from app.main import app
 from app.models.utility import UtilityEntryCreate, UtilityPaymentConfirmation
 from app.repositories.utility_repository import UtilityEntryConflictError, UtilityRepository
-from app.utils.dates import today_in_lima
+from app.shared.domain.dates import today_in_lima
 from tests.unit.test_utility_catalog import catalog, create_utility  # noqa: F401
 
 

@@ -12,10 +12,10 @@ from sqlalchemy import inspect, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.database import Base, DEFAULT_DATABASE_PATH, make_engine
+from app.shared.infrastructure.database import Base, DEFAULT_DATABASE_PATH, make_engine
 from app.db_models import UtilityEntryRecord, UtilityRecord
 from app.models.utility import UtilityCreate, UtilityEntry, UtilityEntryCreate
-from app.utils.dates import today_in_lima
+from app.shared.domain.dates import today_in_lima
 
 
 def test_personal_amount_and_payment_status_keep_period_separate():

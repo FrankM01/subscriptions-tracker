@@ -10,7 +10,7 @@ from sqlalchemy import CheckConstraint, ForeignKeyConstraint, UniqueConstraint
 from sqlalchemy.dialects import postgresql, sqlite
 
 from app import db_models  # noqa: F401 - register all persisted records
-from app.database import Base
+from app.shared.infrastructure.database import Base
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]

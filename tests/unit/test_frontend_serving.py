@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from fastapi.responses import JSONResponse
 
-from app.frontend import mount_frontend
+from app.shared.http.frontend import mount_frontend
 
 
 def test_frontend_routes_serve_index_and_assets_without_capturing_api(tmp_path):

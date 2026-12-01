@@ -5,7 +5,7 @@ import pytest
 from pydantic import ValidationError
 
 from app.models.subscription import BillingCycle, SubscriptionCreate, SubscriptionUpdate
-from app.utils.dates import today_in_lima
+from app.shared.domain.dates import today_in_lima
 
 
 @pytest.mark.parametrize("name", ["", "   ", "\t\n"])

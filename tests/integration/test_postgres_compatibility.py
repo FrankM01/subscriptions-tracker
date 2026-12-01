@@ -13,7 +13,7 @@ from alembic.config import Config
 from sqlalchemy import inspect, text
 from sqlalchemy.engine import make_url
 
-from app.database import DEFAULT_DATABASE_PATH, make_engine
+from app.shared.infrastructure.database import DEFAULT_DATABASE_PATH, make_engine
 from app.models.subscription import BillingCycle, Subscription
 from app.repositories.subscription_repository import (
     RenewalConflictError,

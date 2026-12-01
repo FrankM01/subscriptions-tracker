@@ -1,11 +1,8 @@
-"""Date helpers for the product's calendar timezone."""
+"""Temporary compatibility exports; remove after migration in A12."""
 
-from datetime import date, datetime
-from zoneinfo import ZoneInfo
+from app.shared.domain.dates import (
+    PRODUCT_TIMEZONE,
+    today_in_lima,
+)
 
-
-PRODUCT_TIMEZONE = ZoneInfo("America/Lima")
-
-
-def today_in_lima() -> date:
-    return datetime.now(PRODUCT_TIMEZONE).date()
+__all__ = ['PRODUCT_TIMEZONE', 'today_in_lima']

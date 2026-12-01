@@ -9,7 +9,7 @@ from sqlalchemy import text
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import IntegrityError
 
-from app.database import DEFAULT_DATABASE_PATH, make_engine
+from app.shared.infrastructure.database import DEFAULT_DATABASE_PATH, make_engine
 
 
 @pytest.fixture(params=["sqlite", "postgres"])

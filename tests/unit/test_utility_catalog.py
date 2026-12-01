@@ -7,8 +7,8 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from app.auth import get_current_user
-from app.database import Base, make_engine
+from app.shared.http.auth import get_current_user
+from app.shared.infrastructure.database import Base, make_engine
 from app.db_models import UtilityEntryRecord
 from app.main import app
 from app.repositories.utility_repository import UtilityRepository

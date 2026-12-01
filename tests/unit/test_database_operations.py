@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import db_models  # noqa: F401 - register ORM metadata
-from app.database import Base, make_engine
+from app.shared.infrastructure.database import Base, make_engine
 from app.database_operations import (
     backup_database,
     database_path,

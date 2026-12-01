@@ -5,7 +5,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Query, Request, status
 
-from app.auth import get_current_user
+from app.shared.http.auth import get_current_user
 from app.models.subscription import ErrorResponse
 from app.models.utility import (
     Utility, UtilityCreate, UtilityEntry, UtilityEntryCreate, UtilityEntryUpdate,

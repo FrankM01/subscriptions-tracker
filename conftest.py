@@ -1,7 +1,7 @@
 # Root conftest.py — shared fixtures will be added here as the project grows.
 import pytest
 
-from app.auth import get_current_user
+from app.shared.http.auth import get_current_user
 from app.main import app
 
 

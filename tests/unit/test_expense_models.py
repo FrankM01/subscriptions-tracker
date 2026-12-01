@@ -7,7 +7,7 @@ import pytest
 from pydantic import ValidationError
 
 from app.models.expense import ExpenseCategoryCreate, ExpenseCreate
-from app.utils.dates import today_in_lima
+from app.shared.domain.dates import today_in_lima
 
 
 def test_total_is_not_multiplied_and_fractional_quantities_are_exact():
