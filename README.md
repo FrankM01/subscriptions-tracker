@@ -125,7 +125,7 @@ Notas principales en el vault:
 - `Arquitectura modular - A12 Fronteras y guía`: dependencias permitidas, registro ORM
   y procedimiento para incorporar un módulo.
 - `Servicios - Alcance y tareas`, `Deudas - Alcance y tareas` y
-  `Gastos diarios - Alcance y tareas`: alcance y seguimiento por módulo.
+  `Gastos diarios - Alcance y tareas` e `Ingresos - Alcance y tareas`: alcance y seguimiento por módulo.
 - `UI UX - Temas`: tema negro con acentos morados, modo claro y persistencia.
 
 ## Módulos disponibles
@@ -138,6 +138,12 @@ Notas principales en el vault:
   confirmación, corrección y reversión de pagos completos.
 - **Gastos diarios:** registro categorizado con cantidad e importe independientes,
   anulación/restauración, filtros y análisis mensual con gráficos y tablas.
+
+La API de **Ingresos** está implementada en `/incomes`, `/income-categories` y
+`/income-accounts`, con autenticación, categorías, cuentas Efectivo/BCP,
+correcciones, anulación/restauración y análisis mensual de dinero recibido en
+PEN. Su interfaz y bloque de Dashboard están pendientes; no calcula saldos ni
+incluye préstamos, transferencias o reembolsos como ingresos ganados.
 
 El dashboard presenta sus resúmenes por separado. La app usa tema oscuro por
 defecto; el botón de sol/luna permite cambiar a claro y recuerda la preferencia.
@@ -378,7 +384,8 @@ cd frontend
 pnpm dev
 ```
 
-Abre `http://127.0.0.1:5173`. Vite reenvía `/auth`, `/subscriptions` y `/utilities` a la API local.
+Abre `http://127.0.0.1:5173`. Vite reenvía `/auth` y las rutas API de los módulos a la API local, incluidas
+`/incomes`, `/income-categories` y `/income-accounts`.
 
 ## Pruebas del frontend
 

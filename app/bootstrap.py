@@ -10,6 +10,11 @@ from app.modules.debts.adapters.persistence.store import SqlAlchemyDebtStore
 from app.modules.expenses.adapters.persistence.store import SqlAlchemyExpenseStore
 from app.modules.subscriptions.adapters.persistence.store import SqlAlchemySubscriptionStore
 from app.modules.utilities.adapters.persistence.store import SqlAlchemyUtilityStore
+from app.modules.income.adapters.persistence.store import SqlAlchemyIncomeStore
+from app.modules.income.application.service import IncomeService
+from app.modules.income.adapters.http.router import (
+    router as incomes_router, categories_router as income_categories_router, accounts_router as income_accounts_router,
+)
 from app.shared.http.auth_router import router as auth_router
 from app.modules.debts.adapters.http.router import router as debts_router
 from app.modules.expenses.adapters.http.router import categories_router, router as expenses_router
@@ -45,9 +50,10 @@ def create_app(*, engine: Engine | None = None,
         app.state.utility_service = UtilityService(SqlAlchemyUtilityStore(database_engine))
         app.state.debt_service = DebtService(SqlAlchemyDebtStore(database_engine))
         app.state.expense_service = ExpenseService(SqlAlchemyExpenseStore(database_engine))
+        app.state.income_service = IncomeService(SqlAlchemyIncomeStore(database_engine))
         register_error_handlers(app)
         for router in (auth_router, subscriptions_router, utilities_router, debts_router,
-                       expenses_router, categories_router):
+                       expenses_router, categories_router, incomes_router, income_categories_router, income_accounts_router):
             app.include_router(router)
         distribution = frontend_distribution if frontend_distribution is not None else PROJECT_ROOT / "frontend" / "dist"
         mount_frontend(app, distribution)

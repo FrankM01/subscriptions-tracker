@@ -17,11 +17,13 @@ from app.shared.http.auth import get_current_user
 from app.shared.infrastructure.database import Base, make_engine
 
 
-def test_two_apps_keep_all_four_modules_independent(tmp_path):
+def test_two_apps_keep_all_five_modules_independent(tmp_path):
     engines = [make_engine("sqlite:///:memory:") for _ in range(2)]
     try:
         for engine in engines:
             Base.metadata.create_all(engine)
+            with engine.begin() as connection:
+                connection.execute(text("INSERT INTO income_accounts (account_id,name) VALUES ('00000000-0000-0000-0000-000000000001','BCP')"))
         apps = [create_app(engine=engine, frontend_distribution=tmp_path) for engine in engines]
         for app in apps:
             app.dependency_overrides[get_current_user] = lambda: {"sub": "factory-test"}
@@ -47,6 +49,14 @@ def test_two_apps_keep_all_four_modules_independent(tmp_path):
                     "category_id": category.json()["category_id"],
                 })
                 assert expense.status_code == 201, expense.text
+                income_category = client.post("/income-categories", json={"name": name})
+                assert income_category.status_code == 201
+                income = client.post("/incomes", json={
+                    "amount": "100", "source": name,
+                    "category_id": income_category.json()["category_id"],
+                    "account_id": "00000000-0000-0000-0000-000000000001",
+                })
+                assert income.status_code == 201, income.text
             # Assert after both apps have written, catching a last-created-app singleton.
             for index, client in enumerate(clients):
                 for path in ("/subscriptions", "/utilities", "/debts", "/expense-categories"):
@@ -58,6 +68,9 @@ def test_two_apps_keep_all_four_modules_independent(tmp_path):
                 assert response.status_code == 200
                 assert [row["description"] for row in response.json()["items"]] == [f"App {index}"]
                 assert client.get("/subscriptions/summary").json()["total_monthly_cost"] == "10.00"
+                response = client.get("/incomes", params={"year": today.year, "month": today.month})
+                assert response.status_code == 200
+                assert [row["source"] for row in response.json()["items"]] == [f"App {index}"]
     finally:
         for engine in engines:
             engine.dispose()

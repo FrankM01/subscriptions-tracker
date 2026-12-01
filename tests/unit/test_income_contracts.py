@@ -94,6 +94,7 @@ class RejectFrameworks:
             raise AssertionError(fullname)
 sys.meta_path.insert(0, RejectFrameworks())
 from app.modules.income.application.ports import IncomeStore
+from app.modules.income.application.service import IncomeService
 from app.modules.income.domain.models import IncomeCreate
 from app.modules.income.domain.policies import comparison_periods
 '''

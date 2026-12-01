@@ -1,17 +1,22 @@
 """Income failures exposed through adapters, without HTTP dependencies."""
 
+from app.shared.domain.errors import ConflictError, InvalidOperationError, NotFoundError, StorageError
 
-class IncomeNotFoundError(Exception):
+
+class IncomeNotFoundError(NotFoundError):
     pass
 
 
-class IncomeConflictError(Exception):
+class IncomeConflictError(ConflictError):
     pass
 
 
-class IncomeValidationError(ValueError):
+class IncomeValidationError(InvalidOperationError, ValueError):
     pass
 
 
-class IncomeStorageError(Exception):
+class IncomeStorageError(StorageError):
     pass
+
+
+DUPLICATE_NAME = "Ya existe una categoría con ese nombre. Revisa también las archivadas."
