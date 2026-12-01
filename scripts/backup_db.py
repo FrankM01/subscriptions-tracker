@@ -6,7 +6,7 @@ from pathlib import Path
 import sqlite3
 import sys
 
-from app.database_operations import backup_database
+from app.shared.infrastructure.backup import backup_database
 
 
 def main() -> int:

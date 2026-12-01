@@ -5,14 +5,16 @@ from collections.abc import Iterator
 from datetime import date
 from decimal import Decimal
 
-from app import db_models  # noqa: F401 - register ORM metadata
+from app.orm_registry import register_orm_models
 from app.shared.infrastructure.database import Base, make_engine
-from app.repositories.subscription_repository import SubscriptionRepository
+from app.modules.subscriptions.adapters.persistence.store import SqlAlchemySubscriptionStore
 from hypothesis import strategies as st
 from app.modules.subscriptions.application.ports import SubscriptionStore
 from app.modules.subscriptions.application.service import SubscriptionService
 from app.modules.subscriptions.domain.lifecycle import SubscriptionState
 from app.modules.subscriptions.domain.models import RenewalConfirmation, RenewalEntry, Subscription
+
+register_orm_models()
 
 
 def valid_name_strategy(max_size: int = 100):
@@ -23,11 +25,11 @@ def valid_name_strategy(max_size: int = 100):
 
 
 @contextmanager
-def temporary_repository() -> Iterator[SubscriptionRepository]:
+def temporary_repository() -> Iterator[SqlAlchemySubscriptionStore]:
     engine = make_engine("sqlite:///:memory:")
     Base.metadata.create_all(engine)
     try:
-        yield SubscriptionRepository(engine)
+        yield SqlAlchemySubscriptionStore(engine)
     finally:
         engine.dispose()
 

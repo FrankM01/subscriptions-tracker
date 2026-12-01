@@ -2,8 +2,8 @@ from datetime import date
 
 import pytest
 
-from app.models.subscription import BillingCycle
-from app.services.renewal_calculator import calculate_next_renewal_date
+from app.modules.subscriptions.domain.models import BillingCycle
+from app.modules.subscriptions.domain.schedule import calculate_next_renewal_date
 
 
 @pytest.mark.parametrize(

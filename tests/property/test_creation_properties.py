@@ -9,7 +9,8 @@ from hypothesis import given, settings, HealthCheck
 from hypothesis import strategies as st
 from pydantic import ValidationError
 
-from app.models.subscription import SubscriptionCreate, SubscriptionUpdate, BillingCycle
+from app.modules.subscriptions.adapters.http.schemas import SubscriptionCreate, SubscriptionUpdate
+from app.modules.subscriptions.domain.models import BillingCycle
 
 
 invalid_cost = st.one_of(
@@ -103,7 +104,7 @@ def test_past_or_today_renewal_date_rejected_on_update(renewal_date):
 
 import uuid
 
-from app.services.subscription_service import SubscriptionService
+from app.modules.subscriptions.application.service import SubscriptionService
 from tests.helpers import temporary_repository, valid_name_strategy
 
 valid_cost = st.decimals(min_value=Decimal("0.01"), max_value=Decimal("9999.99"), places=2).filter(

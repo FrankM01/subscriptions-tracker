@@ -17,10 +17,10 @@ if config.config_file_name is not None:
 # for 'autogenerate' support
 # from myapp import mymodel
 # target_metadata = mymodel.Base.metadata
-from app.shared.infrastructure.database import Base, get_database_url, make_engine
-from app import db_models  # noqa: F401 - register ORM tables in Base.metadata
+from app.shared.infrastructure.database import get_database_url, make_engine
+from app.orm_registry import register_orm_models
 
-target_metadata = Base.metadata
+target_metadata = register_orm_models()
 
 # Keep the URL configurable while escaping percent signs for ConfigParser.
 database_url = get_database_url()

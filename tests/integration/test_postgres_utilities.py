@@ -22,10 +22,12 @@ from app.shared.http import auth
 from app.shared.http.auth import get_current_user
 from app.shared.infrastructure.database import DEFAULT_DATABASE_PATH, make_engine
 from app.main import app
-from app.models.utility import UtilityCreate, UtilityEntryCreate, UtilityPaymentConfirmation
-from app.repositories.utility_repository import UtilityEntryConflictError, UtilityRepository
-from app.routers.utilities import get_service
-from app.services.utility_service import UtilityService
+from app.modules.utilities.domain.models import UtilityCreate
+from app.modules.utilities.adapters.http.schemas import UtilityEntryCreate, UtilityPaymentConfirmation
+from app.modules.utilities.domain.errors import UtilityEntryConflictError
+from app.modules.utilities.adapters.persistence.store import SqlAlchemyUtilityStore
+from app.modules.utilities.adapters.http.router import get_service
+from app.modules.utilities.application.service import UtilityService
 
 
 POSTGRES_TEST_URL = os.getenv("SUBSCRIPTIONS_TEST_POSTGRES_URL")
@@ -60,7 +62,7 @@ def postgres_utilities(monkeypatch):
             ))
         command.upgrade(config, "head")
         command.check(config)
-        repository = UtilityRepository(engine)
+        repository = SqlAlchemyUtilityStore(engine)
         app.dependency_overrides[get_service] = lambda: UtilityService(repository)
         with TestClient(app) as client:
             yield engine, repository, client, config

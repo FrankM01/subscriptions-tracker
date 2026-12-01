@@ -52,7 +52,7 @@ El backend se construye con `app.bootstrap.create_app`, que permite inyectar un
 Engine para pruebas y mantiene los servicios separados por aplicación. El comando
 `app.main:app` sigue siendo el punto de entrada. La infraestructura de base de datos,
 autenticación, servidor del frontend y utilidades neutrales se ubican en `app/shared`;
-la migración de los módulos de negocio se realiza por etapas según el plan del vault.
+el código de negocio reside en los cuatro módulos, sin las capas globales anteriores.
 Los cuatro módulos están organizados en `app/modules/{debts,subscriptions,utilities,expenses}`:
 dominio y casos de uso sin dependencias de HTTP/ORM,
 contratos de persistencia y adaptadores FastAPI/SQLAlchemy. Sus operaciones conservan
@@ -69,8 +69,13 @@ reúnen tipos, cliente API, hooks, páginas, formularios y resúmenes propios.
 App y Dashboard los consumen mediante sus entradas públicas; Dashboard conserva
 consultas independientes por módulo y separa estimaciones de pagos y gastos reales.
 Gastos encapsula filtros de URL, categorías, movimientos paginados y análisis mensual.
-El comprobador de fronteras no requiere excepciones. Las páginas, tipos y endpoints
-globales conservan fachadas temporales hasta A12.
+Los comprobadores rechazan dependencias prohibidas y ciclos, incluidos imports de tipos,
+sin excepciones. Las fachadas y los directorios globales anteriores fueron retirados.
+
+`app.orm_registry.register_orm_models()` registra las nueve tablas de negocio sin crear
+una aplicación ni conexiones; Alembic lo usa para obtener metadata completa. Las operaciones
+SQLite de respaldo/restauración viven en infraestructura compartida y la importación
+SQLite→PostgreSQL en `app/operations`; sus comandos de `scripts` se conservan.
 
 El despliegue en AWS es un **entorno personal de aprendizaje**, con acceso
 restringido por IP y autenticación. La configuración y herramientas específicas
@@ -117,6 +122,8 @@ Notas principales en el vault:
 - `Proyecto - Control Budget`: índice del proyecto.
 - `Arquitectura modular - Plan y tareas`: tareas A0–A14 del refactor de backend
   y frontend en `feature/modular-architecture`.
+- `Arquitectura modular - A12 Fronteras y guía`: dependencias permitidas, registro ORM
+  y procedimiento para incorporar un módulo.
 - `Servicios - Alcance y tareas`, `Deudas - Alcance y tareas` y
   `Gastos diarios - Alcance y tareas`: alcance y seguimiento por módulo.
 - `UI UX - Temas`: tema negro con acentos morados, modo claro y persistencia.
@@ -390,10 +397,10 @@ Para ejecutar solo la comprobación:
 pnpm check:architecture
 ```
 
-El código compartido no depende de funcionalidades; las funcionalidades acceden
-a otras por su entrada pública. Los directorios antiguos permanecen en transición;
-la única excepción explícita desde funcionalidades es el import de tipos globales
-de Servicios, pendiente de A10.
+El código compartido no depende de funcionalidades. Composición y otras funcionalidades
+acceden a cada módulo por su entrada pública; los imports internos quedan dentro del módulo.
+El control abarca todo `src`, incluido el arranque y las pruebas, y detecta ciclos de
+imports normales, de tipos, reexportaciones y cargas dinámicas literales.
 
 Para el recorrido de navegador, instala Chromium una vez y ejecuta:
 
@@ -432,15 +439,17 @@ que existan las tablas antes de iniciar FastAPI.
 .venv/bin/python -m pytest -q
 ```
 
-La suite comprueba también las fronteras de imports del código compartido y los
-módulos migrados. Para ejecutar esa comprobación por separado:
+La suite comprueba las fronteras y ciclos de imports de todo el backend, y rechaza
+rutas retiradas en pruebas, scripts y migraciones. Para ejecutar el control por separado:
 
 ```sh
 .venv/bin/python -m scripts.check_architecture
 ```
 
-Las capas antiguas siguen en transición hasta A12; el núcleo modular permite
-dependencias de biblioteca estándar y Pydantic, sin FastAPI ni SQLAlchemy.
+El núcleo modular permite biblioteca estándar y Pydantic, sin FastAPI ni SQLAlchemy.
+Los módulos backend no se importan entre sí ni dependen de composición o herramientas.
+Los controles analizan código sin ejecutarlo y rechazan cargas dinámicas no verificables
+en la aplicación. La guía detallada para añadir módulos está en el vault.
 
 Las referencias automatizadas anteriores al refactor están en
 `tests/contracts/fixtures/`: OpenAPI y esquema de SQLite/PostgreSQL. La suite

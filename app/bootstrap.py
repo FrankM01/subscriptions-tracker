@@ -10,7 +10,7 @@ from app.modules.debts.adapters.persistence.store import SqlAlchemyDebtStore
 from app.modules.expenses.adapters.persistence.store import SqlAlchemyExpenseStore
 from app.modules.subscriptions.adapters.persistence.store import SqlAlchemySubscriptionStore
 from app.modules.utilities.adapters.persistence.store import SqlAlchemyUtilityStore
-from app.routers.auth import router as auth_router
+from app.shared.http.auth_router import router as auth_router
 from app.modules.debts.adapters.http.router import router as debts_router
 from app.modules.expenses.adapters.http.router import categories_router, router as expenses_router
 from app.modules.subscriptions.adapters.http.router import router as subscriptions_router

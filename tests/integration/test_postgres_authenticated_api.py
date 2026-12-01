@@ -19,8 +19,8 @@ from app import main
 from app.shared.http import auth
 from app.shared.http.auth import get_current_user
 from app.shared.infrastructure.database import DEFAULT_DATABASE_PATH, make_engine
-from app.repositories.subscription_repository import SubscriptionRepository
-from app.services.subscription_service import SubscriptionService
+from app.modules.subscriptions.adapters.persistence.store import SqlAlchemySubscriptionStore
+from app.modules.subscriptions.application.service import SubscriptionService
 from app.shared.domain.dates import today_in_lima
 
 
@@ -60,7 +60,7 @@ def test_protected_subscription_lifecycle_with_valid_and_invalid_tokens(
 
         command.upgrade(Config(str(PROJECT_ROOT / "alembic.ini")), "head")
         test_engine = make_engine(scoped_url)
-        monkeypatch.setattr(main.app.state, "subscription_service", SubscriptionService(SubscriptionRepository(test_engine)))
+        monkeypatch.setattr(main.app.state, "subscription_service", SubscriptionService(SqlAlchemySubscriptionStore(test_engine)))
 
         signing_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
         monkeypatch.setattr(

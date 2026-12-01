@@ -1,14 +1,12 @@
-/** Frontend boundaries. Legacy sources remain transitional until A12. */
+/** Enforce complete frontend boundaries and a cycle-free local import graph. */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
 
-export const TRANSITIONAL_IMPORTS = [];
-
 const slash = (value) => value.split(path.sep).join("/");
 const featureOf = (value) => /^features\/([^/]+)\//.exec(value)?.[1];
-const migrated = (value) => /^(app|features|shared)\//.test(value);
+const classified = (value) => value === "main.tsx" || /^(app|features|shared)\//.test(value);
 
 function moduleReferences(source) {
   const references = [];
@@ -42,14 +40,30 @@ function moduleReferences(source) {
   return references;
 }
 
-export function checkArchitecture({ sourceRoot, compilerOptions, exemptions = TRANSITIONAL_IMPORTS }) {
+export function dependencyCycles(graph) {
+  const visited = new Set(); const active = new Set(); const trail = []; const cycles = [];
+  function visit(node) {
+    if (active.has(node)) { cycles.push([...trail.slice(trail.indexOf(node)), node].join(" -> ")); return; }
+    if (visited.has(node)) return;
+    visited.add(node); active.add(node); trail.push(node);
+    for (const target of [...(graph.get(node) ?? [])].sort()) visit(target);
+    trail.pop(); active.delete(node);
+  }
+  for (const node of [...graph.keys()].sort()) visit(node);
+  return cycles;
+}
+
+export function checkArchitecture({ sourceRoot, compilerOptions }) {
   const root = path.resolve(sourceRoot);
   const violations = [];
-  const transitions = [];
   const files = ts.sys.readDirectory(root, [".ts", ".tsx"], ["**/node_modules/**"]);
+  const graph = new Map(files.map((filename) => [slash(path.relative(root, filename)), new Set()]));
   for (const filename of files) {
     const relative = slash(path.relative(root, filename));
-    if (!migrated(relative)) continue;
+    if (!classified(relative)) {
+      violations.push(`${relative}:1: unclassified source location`);
+      continue;
+    }
     const source = ts.createSourceFile(filename, fs.readFileSync(filename, "utf8"), ts.ScriptTarget.Latest, true);
     for (const reference of moduleReferences(source)) {
       const { line } = source.getLineAndCharacterOfPosition(reference.node.getStart(source));
@@ -60,8 +74,8 @@ export function checkArchitecture({ sourceRoot, compilerOptions, exemptions = TR
       }
       const resolved = ts.resolveModuleName(reference.specifier, filename, compilerOptions, ts.sys).resolvedModule;
       if (!resolved) {
-        // External runtime packages and assets are left to TypeScript/Vite.
         const alias = Object.keys(compilerOptions.paths ?? {}).some((key) => reference.specifier.startsWith(key.split("*")[0]));
+        // Runtime assets are checked by Vite; local code must always resolve.
         if ((reference.specifier.startsWith(".") || alias) && !/\.(css|svg|png|jpg|webp)$/.test(reference.specifier)) {
           violations.push(`${location}: unresolved local dependency ${reference.specifier}`);
         }
@@ -69,24 +83,23 @@ export function checkArchitecture({ sourceRoot, compilerOptions, exemptions = TR
       }
       if (resolved.isExternalLibraryImport) continue;
       const target = slash(path.relative(root, resolved.resolvedFileName));
-      const exception = exemptions.find((entry) => entry.source === relative && entry.target === target
-        && entry.typeOnly === reference.typeOnly);
-      if (exception) {
-        transitions.push(`${location} -> ${target} (${exception.until})`);
-        continue;
-      }
-      let allowed = relative.startsWith("app/") && !target.startsWith("../");
+      if (graph.has(target)) graph.get(relative).add(target);
+      const other = featureOf(target);
+      let allowed = relative === "main.tsx" && target === "app/bootstrap.tsx";
+      if (relative === "main.tsx" && target === "app/bootstrap.ts") allowed = true;
+      if (relative.startsWith("app/")) allowed = target.startsWith("app/") || target.startsWith("shared/")
+        || (other !== undefined && target === `features/${other}/index.ts`);
       if (relative.startsWith("shared/")) allowed = target.startsWith("shared/");
       if (relative.startsWith("features/")) {
         const own = featureOf(relative);
-        const other = featureOf(target);
         allowed = target.startsWith("shared/") || (own !== undefined && own === other)
           || (other !== undefined && target === `features/${other}/index.ts`);
       }
       if (!allowed) violations.push(`${location}: forbidden dependency ${target}`);
     }
   }
-  return { violations, transitions };
+  violations.push(...dependencyCycles(graph).map((cycle) => `dependency cycle: ${cycle}`));
+  return { violations };
 }
 
 function main() {
@@ -101,8 +114,7 @@ function main() {
     console.error(result.violations.join("\n"));
     process.exitCode = 1;
   } else {
-    console.log(`Frontend architecture valid; ${result.transitions.length} explicit transitional import(s).`);
-    result.transitions.forEach((entry) => console.log(`  ${entry}`));
+    console.log("Frontend architecture valid; no legacy sources or dependency cycles.");
   }
 }
 

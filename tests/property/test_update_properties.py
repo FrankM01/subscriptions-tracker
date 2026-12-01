@@ -7,8 +7,9 @@ from datetime import date, timedelta
 from hypothesis import given, settings, HealthCheck
 from hypothesis import strategies as st
 
-from app.models.subscription import BillingCycle, SubscriptionCreate, SubscriptionUpdate
-from app.services.subscription_service import SubscriptionService
+from app.modules.subscriptions.domain.models import BillingCycle
+from app.modules.subscriptions.adapters.http.schemas import SubscriptionCreate, SubscriptionUpdate
+from app.modules.subscriptions.application.service import SubscriptionService
 from tests.helpers import temporary_repository, valid_name_strategy
 
 

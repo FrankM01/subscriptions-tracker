@@ -30,7 +30,6 @@ const targets = {
   "features/debts/internal.ts": "export const value = 1; export type Value = number;",
   "features/expenses/index.ts": "export const value = 2;",
   "app/App.tsx": "export const value = 3;",
-  "types.ts": "export type UtilityEntry = { amount: string };",
 };
 
 for (const [label, source, dependency] of [
@@ -38,8 +37,7 @@ for (const [label, source, dependency] of [
   ["feature to shared", "features/debts/api.ts", '../../shared/lib/format'],
   ["feature to itself", "features/debts/api.ts", './internal'],
   ["feature to public entry", "features/expenses/api.ts", '../debts'],
-  ["composition to internals", "app/routes.ts", '../features/debts/internal'],
-  ["legacy during transition", "pages/Debts.tsx", '../features/debts/internal'],
+  ["composition to public entry", "app/routes.ts", '../features/debts'],
 ]) {
   test(`allows ${label}`, () => {
     const result = check({ ...targets, [source]: `import { value } from "${dependency}";` });
@@ -79,7 +77,63 @@ test("rejects the former A10 type-only exception", () => {
   const source = "features/utilities/lib/payments.ts";
   const valid = check({ ...targets, [source]: 'import type { UtilityEntry } from "../../../types";' });
   assert.equal(valid.violations.length, 1);
-  assert.equal(valid.transitions.length, 0);
   assert.equal(check({ ...targets, [source]: 'import { UtilityEntry } from "../../../types";' }).violations.length, 1);
   assert.equal(check({ ...targets, "features/utilities/other.ts": 'import type { UtilityEntry } from "../../types";' }).violations.length, 1);
+});
+
+for (const [label, source, statement] of [
+  ["composition to private implementation", "app/routes.ts", 'import { value } from "../features/debts/internal";'],
+  ["composition to aliased private types", "app/routes.ts", 'import type { Value } from "@/features/debts/internal";'],
+  ["composition private reexport", "app/routes.ts", 'export * from "../features/debts/internal";'],
+  ["composition dynamic private import", "app/routes.ts", 'const load = () => import("../features/debts/internal");'],
+  ["unclassified legacy source", "pages/Debts.tsx", 'export const value = 1;'],
+  ["unclassified root helper", "format.ts", 'export const value = 1;'],
+  ["root entry bypassing composition", "main.tsx", 'import { value } from "./features/debts";'],
+]) {
+  test(`rejects ${label}`, () => {
+    const result = check({ ...targets, [source]: statement });
+    assert.equal(result.violations.length, 1, result.violations.join("\n"));
+  });
+}
+
+test("allows the stable entrypoint and shared test infrastructure", () => {
+  assert.deepEqual(check({ ...targets,
+    "main.tsx": 'import { start } from "./app/bootstrap"; import "./styles.css";',
+    "app/bootstrap.tsx": "export function start() {}",
+    "shared/test/setup.ts": 'import { value } from "../lib/format";',
+  }).violations, []);
+});
+
+for (const [label, one, two] of [
+  ["normal imports", 'import { b } from "./two"; export const a = 1;', 'import { a } from "./one"; export const b = 2;'],
+  ["type-only imports", 'import type { B } from "./two"; export type A = number;', 'import type { A } from "./one"; export type B = number;'],
+  ["dynamic imports", 'export const a = () => import("./two");', 'export const b = () => import("./one");'],
+  ["reexports", 'export { b } from "./two";', 'export { a } from "./one";'],
+]) {
+  test(`reports cycles through ${label}`, () => {
+    const result = check({ "shared/one.ts": one, "shared/two.ts": two });
+    assert.deepEqual(result.violations, ["dependency cycle: shared/one.ts -> shared/two.ts -> shared/one.ts"]);
+  });
+}
+
+test("reports cross-feature cycles even through public interfaces", () => {
+  const result = check({
+    "features/debts/index.ts": 'export { a } from "./internal";',
+    "features/debts/internal.ts": 'import { b } from "../expenses"; export const a = 1;',
+    "features/expenses/index.ts": 'export { b } from "./internal";',
+    "features/expenses/internal.ts": 'import { a } from "../debts"; export const b = 2;',
+  });
+  assert.equal(result.violations.length, 1);
+  assert.match(result.violations[0], /^dependency cycle:/);
+  assert.match(result.violations[0], /features\/debts\/index.ts/);
+  assert.match(result.violations[0], /features\/expenses\/index.ts/);
+});
+
+test("accepts a diamond dependency graph without executing its code", () => {
+  assert.deepEqual(check({
+    "shared/one.ts": 'import "./two"; import "./three";',
+    "shared/two.ts": 'import "./four";',
+    "shared/three.ts": 'import "./four";',
+    "shared/four.ts": 'throw new Error("must not execute");',
+  }).violations, []);
 });

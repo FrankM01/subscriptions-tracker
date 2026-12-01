@@ -7,8 +7,10 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.exc import IntegrityError
 
 from app.shared.infrastructure.database import Base, DEFAULT_DATABASE_PATH, get_database_url, make_engine
-from app import db_models  # noqa: F401 - register schema metadata
-from app.db_models import SubscriptionRecord
+from app.orm_registry import register_orm_models
+from app.modules.subscriptions.adapters.persistence.records import SubscriptionRecord
+
+register_orm_models()
 
 
 PROJECT_ROOT = DEFAULT_DATABASE_PATH.parent.parent

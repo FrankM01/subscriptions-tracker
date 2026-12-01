@@ -9,9 +9,10 @@ import pytest
 
 from app.shared.http.auth import get_current_user
 from app.main import app
-from app.services.utility_service import UtilityService
-from app.models.utility import UtilityEntryCreate, UtilityPaymentConfirmation
-from app.repositories.utility_repository import UtilityEntryConflictError, UtilityRepository
+from app.modules.utilities.application.service import UtilityService
+from app.modules.utilities.adapters.http.schemas import UtilityEntryCreate, UtilityPaymentConfirmation
+from app.modules.utilities.domain.errors import UtilityEntryConflictError
+from app.modules.utilities.adapters.persistence.store import SqlAlchemyUtilityStore
 from app.shared.domain.dates import today_in_lima
 from tests.unit.test_utility_catalog import catalog, create_utility  # noqa: F401
 
@@ -168,7 +169,7 @@ def test_simultaneous_commands_have_one_success_and_one_conflict(catalog, operat
     barrier = Barrier(2)
 
     def run():
-        repository = UtilityRepository(engine)
+        repository = SqlAlchemyUtilityStore(engine)
         barrier.wait(timeout=5)
         try:
             if operation == "create":
@@ -197,7 +198,7 @@ def test_payment_persists_after_reconnecting_database(catalog):
     path = f"/utilities/{uid}/entries/{entry['entry_id']}/confirm"
     assert client.post(path, json={"amount": "50.20", "paid_date": "2025-12-02"}).status_code == 200
     engine.dispose()
-    stored = UtilityRepository(engine).list_entries(uid)[0]
+    stored = SqlAlchemyUtilityStore(engine).list_entries(uid)[0]
     assert str(stored.amount) == "50.20"
     assert stored.paid_date == date(2025, 12, 2)
     assert stored.month == 11

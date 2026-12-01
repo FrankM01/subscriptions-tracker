@@ -6,9 +6,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.models.subscription import BillingCycle, Subscription
-from app.services.renewal_calculator import calculate_next_renewal_date
-from app.services.subscription_service import SubscriptionService
+from app.modules.subscriptions.domain.models import BillingCycle, Subscription
+from app.modules.subscriptions.domain.schedule import calculate_next_renewal_date
+from app.modules.subscriptions.application.service import SubscriptionService
 from app.shared.domain.dates import today_in_lima
 from tests.helpers import temporary_repository, seed_subscription
 

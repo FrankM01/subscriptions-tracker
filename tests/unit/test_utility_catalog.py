@@ -9,18 +9,18 @@ from sqlalchemy.orm import Session
 
 from app.shared.http.auth import get_current_user
 from app.shared.infrastructure.database import Base, make_engine
-from app.db_models import UtilityEntryRecord
+from app.modules.utilities.adapters.persistence.records import UtilityEntryRecord
 from app.main import app
-from app.repositories.utility_repository import UtilityRepository
-from app.routers.utilities import get_service
-from app.services.utility_service import UtilityService
+from app.modules.utilities.adapters.persistence.store import SqlAlchemyUtilityStore
+from app.modules.utilities.adapters.http.router import get_service
+from app.modules.utilities.application.service import UtilityService
 
 
 @pytest.fixture
 def catalog(tmp_path):
     engine = make_engine(f"sqlite:///{tmp_path / 'utilities.db'}")
     Base.metadata.create_all(engine)
-    repository = UtilityRepository(engine)
+    repository = SqlAlchemyUtilityStore(engine)
     app.dependency_overrides[get_service] = lambda: UtilityService(repository)
     try:
         with TestClient(app) as client:
@@ -85,7 +85,7 @@ def test_history_survives_archive_and_repository_recreation(catalog):
     assert [e["status"] for e in history.json()] == ["pending", "paid"]
     assert [e["amount"] for e in history.json()] == ["50.00", "45.10"]
     assert history.json()[1]["paid_date"] == "2026-01-02"
-    recreated = UtilityRepository(engine)
+    recreated = SqlAlchemyUtilityStore(engine)
     assert recreated.get(utility_id).is_active is False
     assert len(recreated.list_entries(utility_id)) == 2
     assert client.patch(path, json={"is_active": True}).status_code == 200
@@ -156,7 +156,7 @@ def test_every_catalog_route_requires_authentication(catalog, monkeypatch, metho
 def test_database_failures_return_public_error_without_sql_details(catalog, tmp_path):
     client, _ = catalog
     missing_schema = make_engine(f"sqlite:///{tmp_path / 'unmigrated.db'}")
-    app.dependency_overrides[get_service] = lambda: UtilityService(UtilityRepository(missing_schema))
+    app.dependency_overrides[get_service] = lambda: UtilityService(SqlAlchemyUtilityStore(missing_schema))
     try:
         for response in (
             client.get("/utilities"), client.post("/utilities", json={"name": "Luz"}),

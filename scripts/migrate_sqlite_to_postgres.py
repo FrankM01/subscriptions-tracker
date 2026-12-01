@@ -5,7 +5,7 @@ import argparse
 from pathlib import Path
 import sys
 
-from app.sqlite_to_postgres import MigrationError, migrate_sqlite_to_postgres
+from app.operations.sqlite_to_postgres import MigrationError, migrate_sqlite_to_postgres
 
 
 def main() -> int:

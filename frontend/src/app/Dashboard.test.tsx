@@ -8,7 +8,7 @@ import { MemoryRouter } from "react-router-dom";
 import { expenseApi as api } from "../features/expenses";
 import { ApiError } from "../shared/api";
 import * as format from "../shared/lib/format";
-import type { UtilityMonthlySummary } from "../types";
+import type { UtilityMonthlySummary } from "../features/utilities";
 import { Dashboard } from "./Dashboard";
 
 const totals: UtilityMonthlySummary = {

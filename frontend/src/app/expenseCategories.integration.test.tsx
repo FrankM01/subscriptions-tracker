@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { App } from "./App";
 import { expenseApi as api } from "../features/expenses";
 import { ApiError } from "../shared/api";
-import type { ExpenseCategory } from "../types";
+import type { ExpenseCategory } from "../features/expenses";
 
 let categories: ExpenseCategory[];
 beforeEach(() => {

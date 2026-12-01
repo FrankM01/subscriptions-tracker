@@ -6,7 +6,8 @@ from uuid import uuid4
 import pytest
 from pydantic import ValidationError
 
-from app.models.expense import ExpenseCategoryCreate, ExpenseCreate
+from app.modules.expenses.domain.models import ExpenseCategoryCreate
+from app.modules.expenses.adapters.http.schemas import ExpenseCreate
 from app.shared.domain.dates import today_in_lima
 
 

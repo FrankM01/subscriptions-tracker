@@ -6,15 +6,12 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import db_models  # noqa: F401 - register ORM metadata
+from app.orm_registry import register_orm_models
 from app.shared.infrastructure.database import Base, make_engine
-from app.database_operations import (
-    backup_database,
-    database_path,
-    restore_database,
-    validate_database,
-)
-from app.db_models import RenewalRecord, SubscriptionRecord
+from app.shared.infrastructure.backup import backup_database, database_path, restore_database, validate_database
+from app.modules.subscriptions.adapters.persistence.records import RenewalRecord, SubscriptionRecord
+
+register_orm_models()
 
 
 def _create_database(path, *, subscription_name: str) -> None:

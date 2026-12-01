@@ -4,7 +4,8 @@ from uuid import uuid4
 
 import pytest
 
-from app.models.subscription import BillingCycle, Subscription, SubscriptionUpdate
+from app.modules.subscriptions.domain.models import BillingCycle, Subscription
+from app.modules.subscriptions.adapters.http.schemas import SubscriptionUpdate
 from app.modules.subscriptions.application.service import SubscriptionService
 from app.modules.subscriptions.domain.errors import SubscriptionNotFoundError
 from tests.helpers import temporary_repository, read_subscription, seed_subscription
@@ -99,26 +100,27 @@ def test_delete_removes_subscription_and_returns_result():
 
 
 def test_is_unavailable_without_an_engine():
-    from app.repositories.subscription_repository import SubscriptionRepository
+    from app.modules.subscriptions.adapters.persistence.store import SqlAlchemySubscriptionStore
 
-    assert SubscriptionRepository(None).is_available() is False
+    assert SqlAlchemySubscriptionStore(None).is_available() is False
 
 
 def test_data_survives_repository_recreation(tmp_path):
     from app.shared.infrastructure.database import Base, make_engine
-    from app import db_models  # noqa: F401
-    from app.repositories.subscription_repository import SubscriptionRepository
+    from app.orm_registry import register_orm_models
+    register_orm_models()
+    from app.modules.subscriptions.adapters.persistence.store import SqlAlchemySubscriptionStore
 
     database_url = f"sqlite:///{tmp_path / 'subscriptions.db'}"
     first_engine = make_engine(database_url)
     Base.metadata.create_all(first_engine)
     subscription = make_subscription(cost=Decimal("14.50"))
-    seed_subscription(SubscriptionRepository(first_engine), subscription)
+    seed_subscription(SqlAlchemySubscriptionStore(first_engine), subscription)
     first_engine.dispose()
 
     second_engine = make_engine(database_url)
     try:
-        loaded = read_subscription(SubscriptionRepository(second_engine), str(subscription.subscription_id))
+        loaded = read_subscription(SqlAlchemySubscriptionStore(second_engine), str(subscription.subscription_id))
         assert loaded == subscription
     finally:
         second_engine.dispose()

@@ -13,8 +13,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.shared.infrastructure.database import Base, DEFAULT_DATABASE_PATH, make_engine
-from app.db_models import UtilityEntryRecord, UtilityRecord
-from app.models.utility import UtilityCreate, UtilityEntry, UtilityEntryCreate
+from app.modules.utilities.adapters.persistence.records import UtilityEntryRecord, UtilityRecord
+from app.modules.utilities.domain.models import UtilityCreate, UtilityEntry
+from app.modules.utilities.adapters.http.schemas import UtilityEntryCreate
 from app.shared.domain.dates import today_in_lima
 
 

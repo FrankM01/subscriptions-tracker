@@ -5,8 +5,8 @@ from uuid import uuid4
 
 import pytest
 
-from app.models.subscription import BillingCycle, Subscription
-from app.services.cost_calculator import CostCalculator
+from app.modules.subscriptions.domain.models import BillingCycle, Subscription
+from app.modules.subscriptions.domain.costs import CostCalculator
 
 
 def make_subscription(**kwargs) -> Subscription:

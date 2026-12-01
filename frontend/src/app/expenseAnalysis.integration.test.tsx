@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { expenseApi as api, ExpenseAnalysis } from "../features/expenses";
 import { ApiError } from "../shared/api";
 import { App } from "./App";
-import type { ExpenseMonthlySummary } from "../types";
+import type { ExpenseMonthlySummary } from "../features/expenses";
 
 const summary: ExpenseMonthlySummary = {
   year: 2025, month: 11, count: 3, total_amount: "17.00",

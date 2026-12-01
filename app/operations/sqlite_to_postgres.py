@@ -16,10 +16,12 @@ from sqlalchemy import func, inspect, select, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import SQLAlchemyError
 
-from app import db_models  # noqa: F401 - register ORM metadata
+from app.orm_registry import register_orm_models
 from app.shared.infrastructure.database import PROJECT_ROOT, get_database_url, make_engine
-from app.db_models import RenewalRecord, SubscriptionRecord
-from app.database_operations import validate_database
+from app.modules.subscriptions.adapters.persistence.records import RenewalRecord, SubscriptionRecord
+from app.shared.infrastructure.backup import validate_database
+
+register_orm_models()
 
 
 SUBSCRIPTION_COLUMNS = {

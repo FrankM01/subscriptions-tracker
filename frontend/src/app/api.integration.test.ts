@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { api, ApiError } from "./api";
-import * as auth from "./shared/auth";
+import { ApiError } from "../shared/api";
+import { utilityApi } from "../features/utilities";
+import { subscriptionApi } from "../features/subscriptions";
+import { expenseApi } from "../features/expenses";
+import * as auth from "../shared/auth";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -12,7 +15,7 @@ describe("API client", () => {
     vi.spyOn(auth, "getAccessToken").mockResolvedValue("utility-token");
     const fetchMock = vi.fn().mockResolvedValue(new Response("[]", { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
-    await api.listUtilities(false);
+    await utilityApi.listUtilities(false);
     expect(fetchMock).toHaveBeenCalledWith("/utilities?is_active=false", expect.objectContaining({
       headers: { Authorization: "Bearer utility-token" },
     }));
@@ -21,7 +24,7 @@ describe("API client", () => {
   it("preserves decimal strings and explicit nulls when correcting a monthly entry", async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
-    await api.updateUtilityEntry("utility-id", "entry-id", { amount: "45.10", due_date: null, notes: null });
+    await utilityApi.updateUtilityEntry("utility-id", "entry-id", { amount: "45.10", due_date: null, notes: null });
     expect(fetchMock).toHaveBeenCalledWith("/utilities/utility-id/entries/entry-id", expect.objectContaining({
       method: "PATCH", body: JSON.stringify({ amount: "45.10", due_date: null, notes: null }),
     }));
@@ -30,7 +33,7 @@ describe("API client", () => {
   it("sends an empty confirmation command to use the pending amount and today's date", async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
-    await api.confirmUtilityPayment("utility-id", "entry-id");
+    await utilityApi.confirmUtilityPayment("utility-id", "entry-id");
     expect(fetchMock).toHaveBeenCalledWith("/utilities/utility-id/entries/entry-id/confirm", expect.objectContaining({
       method: "POST", body: "{}",
     }));
@@ -39,10 +42,10 @@ describe("API client", () => {
   it("requests the selected service period and preserves payment conflict details", async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
-    await api.getUtilityMonthlySummary(2025, 11);
+    await utilityApi.getUtilityMonthlySummary(2025, 11);
     expect(fetchMock).toHaveBeenCalledWith("/utilities/summary?year=2025&month=11", expect.anything());
     fetchMock.mockResolvedValue(new Response(JSON.stringify({ detail: "El pago ya está confirmado." }), { status: 409 }));
-    await expect(api.confirmUtilityPayment("utility-id", "entry-id")).rejects.toMatchObject({
+    await expect(utilityApi.confirmUtilityPayment("utility-id", "entry-id")).rejects.toMatchObject({
       status: 409, message: "El pago ya está confirmado.",
     });
   });
@@ -51,7 +54,7 @@ describe("API client", () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ renewal_id: 7 }), { status: 201 }));
     vi.stubGlobal("fetch", fetchMock);
 
-    await api.confirmRenewal("abc-123", {
+    await subscriptionApi.confirmRenewal("abc-123", {
       scheduled_date: "2030-01-15",
       paid_date: "2026-10-10",
       paid_amount: "19.90",
@@ -68,7 +71,7 @@ describe("API client", () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response("[]", { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
 
-    await api.listSubscriptions();
+    await subscriptionApi.listSubscriptions();
 
     expect(fetchMock).toHaveBeenCalledWith("/subscriptions", expect.objectContaining({
       headers: { Authorization: "Bearer signed-access-token" },
@@ -81,7 +84,7 @@ describe("API client", () => {
       { status: 409, headers: { "Content-Type": "application/json" } },
     )));
 
-    await expect(api.listRenewals("abc-123")).rejects.toMatchObject({
+    await expect(subscriptionApi.listRenewals("abc-123")).rejects.toMatchObject({
       name: "ApiError",
       status: 409,
       message: "The pending renewal date has changed",
@@ -91,8 +94,8 @@ describe("API client", () => {
   it("converts connection failures to a local-server message", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("offline")));
 
-    await expect(api.getSummary()).rejects.toBeInstanceOf(ApiError);
-    await expect(api.getSummary()).rejects.toThrow("Verifica que el servidor esté activo");
+    await expect(subscriptionApi.getSummary()).rejects.toBeInstanceOf(ApiError);
+    await expect(subscriptionApi.getSummary()).rejects.toThrow("Verifica que el servidor esté activo");
   });
 });
 
@@ -101,6 +104,6 @@ it("authenticates expense analytics and encodes shared filters without movement 
   const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
   vi.stubGlobal("fetch", fetchMock);
   const filters = { year: 2025, month: 11, category_id: "food", subcategory_id: "drinks", search: "té & café", state: "voided" as const, limit: 50, offset: 100 };
-  await api.getExpenseMonthlySummary(filters);
+  await expenseApi.getExpenseMonthlySummary(filters);
   expect(fetchMock).toHaveBeenCalledWith("/expenses/summary?year=2025&month=11&category_id=food&subcategory_id=drinks&search=t%C3%A9+%26+caf%C3%A9", expect.objectContaining({ headers: { Authorization: "Bearer expenses-token" } }));
 });

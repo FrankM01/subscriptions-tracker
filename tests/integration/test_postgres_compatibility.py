@@ -14,11 +14,9 @@ from sqlalchemy import inspect, text
 from sqlalchemy.engine import make_url
 
 from app.shared.infrastructure.database import DEFAULT_DATABASE_PATH, make_engine
-from app.models.subscription import BillingCycle, Subscription
-from app.repositories.subscription_repository import (
-    RenewalConflictError,
-    SubscriptionRepository,
-)
+from app.modules.subscriptions.domain.models import BillingCycle, Subscription
+from app.modules.subscriptions.domain.errors import RenewalConflictError
+from app.modules.subscriptions.adapters.persistence.store import SqlAlchemySubscriptionStore
 from app.modules.subscriptions.application.service import SubscriptionService
 from tests.helpers import confirm_subscription, read_subscription, seed_subscription, subscription_history
 
@@ -59,7 +57,7 @@ def test_postgres_migration_and_renewal_workflows(monkeypatch):
             for fk in inspector.get_foreign_keys("renewals")
         )
 
-        repository = SubscriptionRepository(test_engine)
+        repository = SqlAlchemySubscriptionStore(test_engine)
         subscription = Subscription(
             subscription_id=uuid4(),
             name="PostgreSQL integration",

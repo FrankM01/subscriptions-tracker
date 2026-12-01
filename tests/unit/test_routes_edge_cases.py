@@ -18,7 +18,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.services.subscription_service import SubscriptionService
+from app.modules.subscriptions.application.service import SubscriptionService
 from tests.helpers import temporary_repository
 
 

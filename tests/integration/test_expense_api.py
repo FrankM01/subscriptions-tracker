@@ -20,10 +20,12 @@ from app.shared.http import auth
 from app.shared.http.auth import get_current_user
 from app.shared.infrastructure.database import DEFAULT_DATABASE_PATH, make_engine
 from app.main import app
-from app.models.expense import ExpenseCategoryCreate, ExpenseCategoryUpdate, ExpenseCreate
-from app.repositories.expense_repository import ExpenseConflictError, ExpenseRepository
-from app.routers.expenses import get_service
-from app.services.expense_service import ExpenseService
+from app.modules.expenses.domain.models import ExpenseCategoryCreate, ExpenseCategoryUpdate
+from app.modules.expenses.adapters.http.schemas import ExpenseCreate
+from app.modules.expenses.domain.errors import ExpenseConflictError
+from app.modules.expenses.adapters.persistence.store import SqlAlchemyExpenseStore
+from app.modules.expenses.adapters.http.router import get_service
+from app.modules.expenses.application.service import ExpenseService
 from app.shared.domain.dates import today_in_lima
 
 MONTH = "year=2025&month=11"
@@ -48,7 +50,7 @@ def expenses(request, tmp_path, monkeypatch):
         monkeypatch.setenv("SUBSCRIPTIONS_DATABASE_URL", url)
         command.upgrade(Config(str(DEFAULT_DATABASE_PATH.parent.parent / "alembic.ini")), "head")
         engine = make_engine(url)
-        repository = ExpenseRepository(engine)
+        repository = SqlAlchemyExpenseStore(engine)
         app.dependency_overrides[get_service] = lambda: ExpenseService(repository)
         with TestClient(app) as client:
             yield client, repository, engine
@@ -234,7 +236,7 @@ def test_missing_resources_bad_queries_and_public_storage_error(expenses, tmp_pa
         parent = catalog(client)["Alimentación"]["category_id"]
         assert client.patch('/expense-categories/' + parent, json=body).status_code == 422
     missing = make_engine(f"sqlite:///{tmp_path / 'unmigrated.db'}")
-    app.dependency_overrides[get_service] = lambda: ExpenseService(ExpenseRepository(missing))
+    app.dependency_overrides[get_service] = lambda: ExpenseService(SqlAlchemyExpenseStore(missing))
     try:
         for route in ('/expenses?' + MONTH, '/expenses/summary?' + MONTH, '/expense-categories'):
             response = client.get(route)

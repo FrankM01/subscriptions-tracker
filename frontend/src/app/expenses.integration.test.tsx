@@ -5,7 +5,7 @@ import { App } from "./App";
 import { expenseApi as api } from "../features/expenses";
 import { ApiError } from "../shared/api";
 import { todayInLima } from "../shared/lib/format";
-import type { Expense, ExpenseCategory } from "../types";
+import type { Expense, ExpenseCategory } from "../features/expenses";
 
 let categories: ExpenseCategory[];
 let expenses: Expense[];

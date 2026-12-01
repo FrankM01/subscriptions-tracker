@@ -9,8 +9,10 @@ from alembic.script import ScriptDirectory
 from sqlalchemy import CheckConstraint, ForeignKeyConstraint, UniqueConstraint
 from sqlalchemy.dialects import postgresql, sqlite
 
-from app import db_models  # noqa: F401 - register all persisted records
+from app.orm_registry import register_orm_models
 from app.shared.infrastructure.database import Base
+
+register_orm_models()
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]

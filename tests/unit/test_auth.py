@@ -11,7 +11,7 @@ import pytest
 from fastapi import HTTPException
 
 from app.shared.http import auth
-from app.routers.subscriptions import router as subscriptions_router
+from app.modules.subscriptions.adapters.http.router import router as subscriptions_router
 
 
 ISSUER = "http://127.0.0.1:8081/realms/subscriptions"

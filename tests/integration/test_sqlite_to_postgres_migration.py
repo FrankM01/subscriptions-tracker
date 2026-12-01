@@ -15,12 +15,14 @@ from sqlalchemy import func, select
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
-from app import db_models  # noqa: F401 - register ORM metadata
+from app.orm_registry import register_orm_models
 from app.shared.infrastructure.database import Base, DEFAULT_DATABASE_PATH, make_engine
-from app.db_models import RenewalRecord, SubscriptionRecord
-from app.repositories.subscription_repository import SubscriptionRepository
-from app.sqlite_to_postgres import MigrationError, migrate_sqlite_to_postgres
+from app.modules.subscriptions.adapters.persistence.records import RenewalRecord, SubscriptionRecord
+from app.modules.subscriptions.adapters.persistence.store import SqlAlchemySubscriptionStore
+from app.operations.sqlite_to_postgres import MigrationError, migrate_sqlite_to_postgres
 from tests.helpers import confirm_subscription, read_subscription, subscription_history
+
+register_orm_models()
 
 
 PROJECT_ROOT = DEFAULT_DATABASE_PATH.parent.parent
@@ -129,7 +131,7 @@ def test_migration_preserves_data_ids_and_sequence_and_rolls_back_failures(
         report = migrate_sqlite_to_postgres(valid_source, database_url=scoped_url)
         assert (report.subscriptions, report.renewals, report.dry_run) == (1, 1, False)
 
-        repository = SubscriptionRepository(target_engine)
+        repository = SqlAlchemySubscriptionStore(target_engine)
         migrated = read_subscription(repository, subscription_id)
         assert migrated is not None
         assert migrated.cost == Decimal("17.99")

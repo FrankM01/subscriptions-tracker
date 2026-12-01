@@ -7,23 +7,18 @@ import pytest
 
 from app.modules.subscriptions.domain.errors import SubscriptionValidationError
 from app.shared.infrastructure.database import Base, make_engine
-from app import db_models  # noqa: F401 - register ORM metadata
-from app.models.subscription import (
-    BillingCycle,
-    RenewalConfirmation,
-    Subscription,
-    SubscriptionCreate,
-    SubscriptionUpdate,
-)
-from app.repositories.subscription_repository import (
-    RenewalConflictError,
-    SubscriptionRepository,
-)
-from app.services.subscription_service import SubscriptionService
+from app.orm_registry import register_orm_models
+from app.modules.subscriptions.domain.models import BillingCycle, Subscription
+from app.modules.subscriptions.adapters.http.schemas import RenewalConfirmation, SubscriptionCreate, SubscriptionUpdate
+from app.modules.subscriptions.domain.errors import RenewalConflictError
+from app.modules.subscriptions.adapters.persistence.store import SqlAlchemySubscriptionStore
+from app.modules.subscriptions.application.service import SubscriptionService
 from app.shared.domain.dates import today_in_lima
 from tests.helpers import (
     temporary_repository, confirm_subscription, read_subscription, seed_subscription, subscription_history,
 )
+
+register_orm_models()
 
 
 def make_subscription(
@@ -243,7 +238,7 @@ def test_permanent_delete_cascades_to_renewal_history():
 def test_concurrent_confirmation_of_same_period_has_one_winner(tmp_path):
     engine = make_engine(f"sqlite:///{tmp_path / 'concurrent.db'}")
     Base.metadata.create_all(engine)
-    repository = SubscriptionRepository(engine)
+    repository = SqlAlchemySubscriptionStore(engine)
     subscription = make_subscription()
     subscription_id = str(subscription.subscription_id)
     seed_subscription(repository, subscription)
@@ -272,7 +267,7 @@ def test_renewal_history_survives_engine_recreation(tmp_path):
     Base.metadata.create_all(first_engine)
     subscription = make_subscription()
     subscription_id = str(subscription.subscription_id)
-    first_repository = SubscriptionRepository(first_engine)
+    first_repository = SqlAlchemySubscriptionStore(first_engine)
     seed_subscription(first_repository, subscription)
     confirm_subscription(first_repository,
         subscription_id,
@@ -284,7 +279,7 @@ def test_renewal_history_survives_engine_recreation(tmp_path):
 
     second_engine = make_engine(database_url)
     try:
-        second_repository = SubscriptionRepository(second_engine)
+        second_repository = SqlAlchemySubscriptionStore(second_engine)
         history = subscription_history(second_repository, subscription_id)
         assert len(history) == 1
         assert history[0].scheduled_date == date(2025, 1, 31)

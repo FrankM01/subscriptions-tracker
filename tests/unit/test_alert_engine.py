@@ -3,8 +3,8 @@ from datetime import date, timedelta
 from decimal import Decimal
 from uuid import uuid4
 
-from app.models.subscription import BillingCycle, Subscription
-from app.services.alert_engine import ALERT_WINDOW, AlertEngine
+from app.modules.subscriptions.domain.models import BillingCycle, Subscription
+from app.modules.subscriptions.domain.alerts import ALERT_WINDOW, AlertEngine
 
 
 def make_subscription(**kwargs) -> Subscription:

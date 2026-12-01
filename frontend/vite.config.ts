@@ -17,7 +17,7 @@ export default defineConfig({
   },
   test: {
     environment: "jsdom",
-    setupFiles: "./src/test/setup.ts",
+    setupFiles: "./src/shared/test/setup.ts",
     css: true,
     exclude: ["**/node_modules/**", "**/dist/**", "e2e/**", "scripts/**"],
   },

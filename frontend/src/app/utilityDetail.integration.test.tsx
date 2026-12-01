@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { App } from "./App";
 import { utilityApi as api } from "../features/utilities";
 import { ApiError } from "../shared/api";
-import type { Utility, UtilityEntry } from "../types";
+import type { Utility, UtilityEntry } from "../features/utilities";
 
 let utility: Utility;
 let history: UtilityEntry[];

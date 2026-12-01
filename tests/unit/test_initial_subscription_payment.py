@@ -8,9 +8,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy import event
 from sqlalchemy.exc import IntegrityError
 
-from app.db_models import RenewalRecord
+from app.modules.subscriptions.adapters.persistence.records import RenewalRecord
 from app.main import app
-from app.services.subscription_service import SubscriptionService
+from app.modules.subscriptions.application.service import SubscriptionService
 from app.shared.domain.dates import today_in_lima
 from tests.helpers import temporary_repository
 
