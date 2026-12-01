@@ -5,7 +5,7 @@ import { EmptyState, ErrorState, LoadingState } from "../shared/ui/Feedback";
 import { Icon } from "../shared/ui/Icon";
 import { UtilityDashboardSummary } from "../components/UtilityDashboardSummary";
 import { ExpenseDashboardSummary } from "../components/ExpenseDashboardSummary";
-import { DebtDashboardSummary } from "../components/DebtDashboardSummary";
+import { DebtDashboardSummary } from "../features/debts";
 import { formatDate, formatMoney } from "../shared/lib/format";
 import type { RenewalAlert, Subscription, Summary } from "../types";
 import { renewalStatus } from "../features/subscriptions";

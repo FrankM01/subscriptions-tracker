@@ -1,3 +1,4 @@
+import { debtApi } from "./features/debts";
 import type {
   ExpenseMonthlySummary, ExpenseSummaryFilters, Expense, ExpenseInput, ExpenseFilters, ExpensePage, ExpenseCategory, ExpenseSubcategory, ExpenseCategoryUpdateInput,
   RenewalAlert,
@@ -9,7 +10,6 @@ import type {
   Summary,
   Utility, UtilityInput, UtilityUpdateInput, UtilityEntry, UtilityEntryInput,
   UtilityEntryUpdateInput, UtilityPaymentConfirmationInput, UtilityMonthlySummary,
-  Debt, DebtInput, DebtUpdateInput, DebtInstallment, DebtMonthlySummary,
 } from "./types";
 import { request } from "./shared/api";
 export { ApiError } from "./shared/api";
@@ -42,20 +42,8 @@ export const api = {
     request<Expense>(`/expenses/${id}`, { method: "PATCH", body: JSON.stringify(input) }),
   voidExpense: (id: string) => request<Expense>(`/expenses/${id}/void`, { method: "POST" }),
   restoreExpense: (id: string) => request<Expense>(`/expenses/${id}/restore`, { method: "POST" }),
-  getDebtMonthlySummary: (year: number, month: number) =>
-    request<DebtMonthlySummary>(`/debts/summary?${new URLSearchParams({ year: String(year), month: String(month) })}`),
-  listDebts: () => request<Debt[]>("/debts"),
-  getDebt: (id: string) => request<Debt>(`/debts/${id}`),
-  createDebt: (input: DebtInput) =>
-    request<Debt>("/debts", { method: "POST", body: JSON.stringify(input) }),
-  updateDebt: (id: string, input: DebtUpdateInput) =>
-    request<Debt>(`/debts/${id}`, { method: "PATCH", body: JSON.stringify(input) }),
-  confirmDebtPayment: (id: string, installmentId: string, paidDate: string) =>
-    request<DebtInstallment>(`/debts/${id}/installments/${installmentId}/confirm`, { method: "POST", body: JSON.stringify({ paid_date: paidDate }) }),
-  correctDebtPayment: (id: string, installmentId: string, paidDate: string) =>
-    request<DebtInstallment>(`/debts/${id}/installments/${installmentId}`, { method: "PATCH", body: JSON.stringify({ paid_date: paidDate }) }),
-  undoDebtPayment: (id: string, installmentId: string) =>
-    request<DebtInstallment>(`/debts/${id}/installments/${installmentId}/undo`, { method: "POST" }),
+  // Transitional API surface until A12.
+  ...debtApi,
   listSubscriptions: () => request<Subscription[]>("/subscriptions"),
   getSummary: () => request<Summary>("/subscriptions/summary"),
   getAlerts: () => request<RenewalAlert[]>("/subscriptions/alerts"),

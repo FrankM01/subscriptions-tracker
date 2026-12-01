@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { App } from "../App";
-import { api, ApiError } from "../api";
-import type { Debt } from "../types";
+import { App } from "./App";
+import { debtApi as api } from "../features/debts";
+import { ApiError } from "../shared/api";
+import type { Debt } from "../features/debts";
 
 let debt: Debt;
 beforeEach(() => {
@@ -140,4 +141,26 @@ it("registers an already settled agreement without inventing a first pending dat
   expect(within(form).queryByLabelText(/^Primer vencimiento pendiente/)).not.toBeInTheDocument();
   await userEvent.click(within(form).getByRole("button", { name: "Crear deuda" }));
   await waitFor(() => expect(create).toHaveBeenCalledWith(expect.objectContaining({ previously_paid_installments: 6, first_due_date: null })));
+});
+
+it("reloads a successful payment while preserving the selected period and return navigation", async () => {
+  const confirm = vi.spyOn(api, "confirmDebtPayment").mockImplementation(async (_id, _iid, paidDate) => {
+    debt.installments[0] = { ...debt.installments[0], status: "paid", paid_date: paidDate };
+    debt = { ...debt, paid_installments: 2, remaining_balance: "400.00", schedule_editable: false };
+    return debt.installments[0];
+  });
+  await open("/deudas/loan?period=2025-01");
+  await userEvent.click(screen.getByRole("button", { name: "Pagar cuota 2" }));
+  fireEvent.change(screen.getByLabelText("Fecha real del pago"), { target: { value: "2025-02-01" } });
+  await userEvent.click(screen.getByRole("button", { name: "Confirmar pago completo" }));
+  expect(await screen.findByRole("button", { name: "Corregir fecha de cuota 2" })).toBeInTheDocument();
+  expect(confirm).toHaveBeenCalledExactlyOnceWith("loan", "quota2", "2025-02-01");
+  expect(api.getDebt).toHaveBeenCalledTimes(2);
+  expect(screen.getByLabelText("Estado de la deuda")).toHaveTextContent("400.00");
+  expect(window.location.search).toBe("?period=2025-01");
+  const back = screen.getByRole("link", { name: "Volver a deudas" });
+  expect(back).toHaveAttribute("href", "/deudas?period=2025-01");
+  await userEvent.click(back);
+  expect(await screen.findByRole("heading", { name: "Mis préstamos" })).toBeInTheDocument();
+  expect(screen.getByLabelText("Mes de vencimiento (opcional)")).toHaveValue("2025-01");
 });

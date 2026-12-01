@@ -5,8 +5,7 @@ import { SubscriptionDetail } from "../pages/SubscriptionDetail";
 import { Subscriptions } from "../pages/Subscriptions";
 import { Utilities } from "../pages/Utilities";
 import { UtilityDetail } from "../pages/UtilityDetail";
-import { Debts } from "../pages/Debts";
-import { DebtDetail } from "../pages/DebtDetail";
+import { Debts, DebtDetail } from "../features/debts";
 import { Expenses } from "../pages/Expenses";
 import { ExpenseCategories } from "../pages/ExpenseCategories";
 

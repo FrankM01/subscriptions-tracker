@@ -1,3 +1,4 @@
+import { debtApi } from "../features/debts";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -19,7 +20,7 @@ beforeEach(() => {
   vi.spyOn(api, "getAlerts").mockResolvedValue([]);
   vi.spyOn(api, "listSubscriptions").mockResolvedValue([]);
   vi.spyOn(api, "getUtilityMonthlySummary").mockResolvedValue(totals);
-  vi.spyOn(api, "getDebtMonthlySummary").mockResolvedValue({
+  vi.spyOn(debtApi, "getDebtMonthlySummary").mockResolvedValue({
     year: 2026, month: 11, pending_count: 2, paid_count: 1,
     total_pending: "200.50", total_paid: "100.25",
     overdue_before_month_count: 1, total_overdue_before_month: "75.00",
@@ -90,7 +91,7 @@ it("separates monthly debt installments from earlier arrears and subscription es
   openDashboard();
   const debts = screen.getByRole("region", { name: "Deudas de este mes" });
   await within(debts).findByText("Cuotas pendientes · 2");
-  expect(api.getDebtMonthlySummary).toHaveBeenCalledWith(2026, 11);
+  expect(debtApi.getDebtMonthlySummary).toHaveBeenCalledWith(2026, 11);
   expect(debts).toHaveTextContent("200.50");
   expect(debts).toHaveTextContent("100.25");
   expect(debts).toHaveTextContent("1 cuota vencida pendiente");
@@ -102,7 +103,7 @@ it("separates monthly debt installments from earlier arrears and subscription es
 });
 
 it("retains earlier arrears even when no installments fall in the current month", async () => {
-  vi.mocked(api.getDebtMonthlySummary).mockResolvedValue({
+  vi.mocked(debtApi.getDebtMonthlySummary).mockResolvedValue({
     year: 2026, month: 11, pending_count: 0, paid_count: 0,
     total_pending: "0.00", total_paid: "0.00",
     overdue_before_month_count: 2, total_overdue_before_month: "150.00",
@@ -115,7 +116,7 @@ it("retains earlier arrears even when no installments fall in the current month"
 });
 
 it("retries debt failures independently without showing stale or zero amounts", async () => {
-  vi.mocked(api.getDebtMonthlySummary).mockRejectedValueOnce(new ApiError(500, "No se pudo consultar Deudas."));
+  vi.mocked(debtApi.getDebtMonthlySummary).mockRejectedValueOnce(new ApiError(500, "No se pudo consultar Deudas."));
   openDashboard();
   const debts = screen.getByRole("region", { name: "Deudas de este mes" });
   expect(await within(debts).findByRole("alert")).toHaveTextContent("No se pudo consultar Deudas.");
@@ -123,14 +124,14 @@ it("retries debt failures independently without showing stale or zero amounts", 
   expect(screen.getByRole("region", { name: "Gasto mensual estimado" })).toHaveTextContent("100.00");
   await userEvent.click(within(debts).getByRole("button", { name: "Reintentar" }));
   await within(debts).findByText("Cuotas pendientes · 2");
-  expect(api.getDebtMonthlySummary).toHaveBeenCalledTimes(2);
+  expect(debtApi.getDebtMonthlySummary).toHaveBeenCalledTimes(2);
   expect(api.getSummary).toHaveBeenCalledTimes(1);
   expect(api.getUtilityMonthlySummary).toHaveBeenCalledTimes(1);
 });
 
 it("does not invent zero debt totals while loading and explains a fully empty result", async () => {
-  let finish: (value: Awaited<ReturnType<typeof api.getDebtMonthlySummary>>) => void = () => {};
-  vi.mocked(api.getDebtMonthlySummary).mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+  let finish: (value: Awaited<ReturnType<typeof debtApi.getDebtMonthlySummary>>) => void = () => {};
+  vi.mocked(debtApi.getDebtMonthlySummary).mockReturnValue(new Promise((resolve) => { finish = resolve; }));
   openDashboard();
   const debts = screen.getByRole("region", { name: "Deudas de este mes" });
   expect(within(debts).getByRole("status")).toHaveTextContent("Cargando resumen de deudas");
