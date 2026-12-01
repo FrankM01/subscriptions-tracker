@@ -1,5 +1,4 @@
-// Transitional type import until A10 moves utility contracts.
-import type { UtilityEntry } from "../../../types";
+import type { UtilityEntry } from "../types";
 
 export function entryPeriod(entry: Pick<UtilityEntry, "year" | "month">): string {
   return `${entry.year}-${String(entry.month).padStart(2, "0")}`;

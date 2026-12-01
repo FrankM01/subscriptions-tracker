@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { App } from "../App";
-import { api, ApiError } from "../api";
+import { App } from "./App";
+import { utilityApi as api } from "../features/utilities";
+import { ApiError } from "../shared/api";
 import type { Utility, UtilityEntry } from "../types";
 
 let utility: Utility;
@@ -121,4 +122,57 @@ it("reports a missing service and offers a return route", async () => {
   render(<App />);
   expect(await screen.findByRole("alert")).toHaveTextContent("No encontramos este servicio.");
   expect(screen.getByRole("link", { name: "Volver a servicios" })).toBeInTheDocument();
+});
+
+it("allows correcting archived history and blocks new periods until reactivation", async () => {
+  utility.is_active = false;
+  const update = vi.spyOn(api, "updateUtilityEntry").mockImplementation(async (_id, _entry, input) => {
+    history = [{ ...history[0], ...input }]; return history[0];
+  });
+  await openDetail();
+  expect(screen.getByRole("button", { name: "Registrar mi monto" })).toBeDisabled();
+  await userEvent.click(screen.getByRole("button", { name: "Corregir registro" }));
+  const form = screen.getByRole("region", { name: "Corregir registro mensual" });
+  await userEvent.type(within(form).getByLabelText("Notas (opcional)"), " corregido");
+  await userEvent.click(within(form).getByRole("button", { name: "Guardar registro" }));
+  await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
+  expect(await screen.findByText("Mi aporte anterior corregido")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Registrar mi monto" })).toBeDisabled();
+});
+
+it("retains the undo confirmation and permits retry after failure", async () => {
+  history = [{ ...previous, month: 11 }];
+  const undo = vi.spyOn(api, "undoUtilityPayment").mockRejectedValueOnce(new ApiError(409, "El registro cambió"))
+    .mockImplementationOnce(async () => { history = [{ ...history[0], paid_date: null, status: "pending" }]; return history[0]; });
+  await openDetail();
+  await userEvent.click(screen.getByRole("button", { name: "Deshacer pago" }));
+  await userEvent.click(screen.getByRole("button", { name: "Volver a pendiente" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("El registro cambió");
+  expect(screen.getByRole("region", { name: "Deshacer pago" })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Volver a pendiente" }));
+  expect(await screen.findByRole("button", { name: "Confirmar pago" })).toBeInTheDocument();
+  expect(undo).toHaveBeenCalledTimes(2);
+});
+
+it("does not let a payment from a previous service close the current editor", async () => {
+  history = [{ ...previous, entry_id: "pending", month: 11, paid_date: null, status: "pending" }];
+  let finish!: (value: UtilityEntry) => void;
+  vi.spyOn(api, "confirmUtilityPayment").mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+  vi.mocked(api.getUtility).mockImplementation(async (id) => ({ ...utility, utility_id: id, name: id === "water" ? "Agua" : "Luz" }));
+  vi.mocked(api.listUtilityEntries).mockImplementation(async (id) => history.map((entry) => ({ ...entry, utility_id: id, entry_id: `${id}-entry` })));
+  await openDetail();
+  await userEvent.click(screen.getByRole("button", { name: "Confirmar pago" }));
+  await userEvent.click(screen.getByRole("button", { name: "Guardar pago" }));
+  act(() => {
+    window.history.pushState({}, "", "/servicios/water?period=2025-11");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
+  await screen.findByRole("heading", { name: "Agua", level: 1 });
+  await userEvent.click(screen.getByRole("button", { name: "Corregir registro" }));
+  const editor = screen.getByRole("region", { name: "Corregir registro mensual" });
+  await userEvent.type(within(editor).getByLabelText("Notas (opcional)"), " nuevo borrador");
+  await act(async () => finish({ ...history[0], paid_date: "2025-12-02", status: "paid" }));
+  expect(screen.getByRole("region", { name: "Corregir registro mensual" })).toBe(editor);
+  expect(within(editor).getByLabelText("Notas (opcional)")).toHaveValue("Mi aporte anterior nuevo borrador");
+  expect(screen.getByRole("link", { name: "Volver a servicios" })).toHaveAttribute("href", "/servicios?period=2025-11");
 });

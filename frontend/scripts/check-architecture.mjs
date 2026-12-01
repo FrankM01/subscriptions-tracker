@@ -4,13 +4,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
 
-// Remove this single type edge when A10 moves the utility contracts.
-export const TRANSITIONAL_IMPORTS = [{
-  source: "features/utilities/lib/payments.ts",
-  target: "types.ts",
-  typeOnly: true,
-  until: "A10",
-}];
+export const TRANSITIONAL_IMPORTS = [];
 
 const slash = (value) => value.split(path.sep).join("/");
 const featureOf = (value) => /^features\/([^/]+)\//.exec(value)?.[1];

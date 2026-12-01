@@ -75,12 +75,11 @@ test("accepts public dynamic imports and public type reexports", () => {
   }).violations, []);
 });
 
-test("limits the A10 exception to the exact type-only edge", () => {
+test("rejects the former A10 type-only exception", () => {
   const source = "features/utilities/lib/payments.ts";
   const valid = check({ ...targets, [source]: 'import type { UtilityEntry } from "../../../types";' });
-  assert.deepEqual(valid.violations, []);
-  assert.equal(valid.transitions.length, 1);
-  assert.match(valid.transitions[0], /A10/);
+  assert.equal(valid.violations.length, 1);
+  assert.equal(valid.transitions.length, 0);
   assert.equal(check({ ...targets, [source]: 'import { UtilityEntry } from "../../../types";' }).violations.length, 1);
   assert.equal(check({ ...targets, "features/utilities/other.ts": 'import type { UtilityEntry } from "../../types";' }).violations.length, 1);
 });

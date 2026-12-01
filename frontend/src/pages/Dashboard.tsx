@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Icon } from "../shared/ui/Icon";
-import { UtilityDashboardSummary } from "../components/UtilityDashboardSummary";
+import { UtilityDashboardSummary } from "../features/utilities";
 import { ExpenseDashboardSummary } from "../components/ExpenseDashboardSummary";
 import { DebtDashboardSummary } from "../features/debts";
 import { useSubscriptionDashboard, SubscriptionDashboardSummary, SubscriptionDashboardAlerts } from "../features/subscriptions";

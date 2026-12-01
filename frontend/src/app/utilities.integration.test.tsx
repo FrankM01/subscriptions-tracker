@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { App } from "../App";
-import { api, ApiError } from "../api";
+import { App } from "./App";
+import { utilityApi as api } from "../features/utilities";
+import { ApiError } from "../shared/api";
 import * as auth from "../shared/auth";
 import { todayInLima } from "../shared/lib/format";
 

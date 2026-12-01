@@ -1,3 +1,4 @@
+import { utilityApi } from "../features/utilities";
 import { subscriptionApi } from "../features/subscriptions";
 import { debtApi } from "../features/debts";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -20,7 +21,7 @@ beforeEach(() => {
   vi.spyOn(subscriptionApi, "getSummary").mockResolvedValue({ total_monthly_cost: "100.00" });
   vi.spyOn(subscriptionApi, "getAlerts").mockResolvedValue([]);
   vi.spyOn(subscriptionApi, "listSubscriptions").mockResolvedValue([]);
-  vi.spyOn(api, "getUtilityMonthlySummary").mockResolvedValue(totals);
+  vi.spyOn(utilityApi, "getUtilityMonthlySummary").mockResolvedValue(totals);
   vi.spyOn(debtApi, "getDebtMonthlySummary").mockResolvedValue({
     year: 2026, month: 11, pending_count: 2, paid_count: 1,
     total_pending: "200.50", total_paid: "100.25",
@@ -36,7 +37,7 @@ it("separates subscription estimates from service totals and links to the Lima p
   openDashboard();
   const services = await screen.findByRole("region", { name: "Servicios de este mes" });
   await within(services).findByText("Pendiente · 2");
-  expect(api.getUtilityMonthlySummary).toHaveBeenCalledWith(2026, 11);
+  expect(utilityApi.getUtilityMonthlySummary).toHaveBeenCalledWith(2026, 11);
   expect(within(services).getByText("Pagado · 1")).toBeInTheDocument();
   expect(services).toHaveTextContent("45.10");
   expect(services).toHaveTextContent("20.20");
@@ -48,14 +49,14 @@ it("separates subscription estimates from service totals and links to the Lima p
 });
 
 it("shows an unrecorded month honestly while retaining a path to Services", async () => {
-  vi.mocked(api.getUtilityMonthlySummary).mockResolvedValue({ ...totals, pending_count: 0, paid_count: 0, total_pending: "0.00", total_paid: "0.00" });
+  vi.mocked(utilityApi.getUtilityMonthlySummary).mockResolvedValue({ ...totals, pending_count: 0, paid_count: 0, total_pending: "0.00", total_paid: "0.00" });
   openDashboard();
   expect(await screen.findByText(/Aún no hay montos registrados para este período/)).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Ver servicios" })).toBeInTheDocument();
 });
 
 it("retries Services independently when subscriptions loaded successfully", async () => {
-  vi.mocked(api.getUtilityMonthlySummary).mockRejectedValueOnce(new ApiError(500, "No se pudo consultar Servicios."));
+  vi.mocked(utilityApi.getUtilityMonthlySummary).mockRejectedValueOnce(new ApiError(500, "No se pudo consultar Servicios."));
   openDashboard();
   const services = screen.getByRole("region", { name: "Servicios de este mes" });
   expect(await within(services).findByRole("alert")).toHaveTextContent("No se pudo consultar Servicios.");
@@ -63,7 +64,7 @@ it("retries Services independently when subscriptions loaded successfully", asyn
   expect(within(services).queryByLabelText("Totales de servicios del mes")).not.toBeInTheDocument();
   await userEvent.click(within(services).getByRole("button", { name: "Reintentar" }));
   await within(services).findByText("Pendiente · 2");
-  expect(api.getUtilityMonthlySummary).toHaveBeenCalledTimes(2);
+  expect(utilityApi.getUtilityMonthlySummary).toHaveBeenCalledTimes(2);
   expect(subscriptionApi.getSummary).toHaveBeenCalledTimes(1);
 });
 
@@ -78,7 +79,7 @@ it("keeps Services available when the subscription section fails", async () => {
 
 it("does not show zero totals while the service summary is still loading", async () => {
   let resolve: (value: UtilityMonthlySummary) => void = () => {};
-  vi.mocked(api.getUtilityMonthlySummary).mockReturnValue(new Promise((done) => { resolve = done; }));
+  vi.mocked(utilityApi.getUtilityMonthlySummary).mockReturnValue(new Promise((done) => { resolve = done; }));
   openDashboard();
   const services = screen.getByRole("region", { name: "Servicios de este mes" });
   expect(within(services).getByRole("status")).toHaveTextContent("Cargando resumen de servicios");
@@ -127,7 +128,7 @@ it("retries debt failures independently without showing stale or zero amounts", 
   await within(debts).findByText("Cuotas pendientes · 2");
   expect(debtApi.getDebtMonthlySummary).toHaveBeenCalledTimes(2);
   expect(subscriptionApi.getSummary).toHaveBeenCalledTimes(1);
-  expect(api.getUtilityMonthlySummary).toHaveBeenCalledTimes(1);
+  expect(utilityApi.getUtilityMonthlySummary).toHaveBeenCalledTimes(1);
 });
 
 it("does not invent zero debt totals while loading and explains a fully empty result", async () => {
