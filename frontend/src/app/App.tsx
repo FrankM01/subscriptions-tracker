@@ -1,8 +1,7 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Shell } from "./Shell";
 import { Dashboard } from "../pages/Dashboard";
-import { SubscriptionDetail } from "../pages/SubscriptionDetail";
-import { Subscriptions } from "../pages/Subscriptions";
+import { Subscriptions, SubscriptionDetail } from "../features/subscriptions";
 import { Utilities } from "../pages/Utilities";
 import { UtilityDetail } from "../pages/UtilityDetail";
 import { Debts, DebtDetail } from "../features/debts";

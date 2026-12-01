@@ -1,13 +1,13 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { api } from "../api";
-import { addCalendarDays, todayInLima } from "../shared/lib/format";
+import { subscriptionApi as api } from "../api";
+import { addCalendarDays, todayInLima } from "../../../shared/lib/format";
 import type { Subscription } from "../types";
 import { SubscriptionFormModal } from "./SubscriptionForm";
 
 vi.mock("../api", () => ({
-  api: {
+  subscriptionApi: {
     createSubscription: vi.fn(),
     updateSubscription: vi.fn(),
   },
@@ -23,7 +23,7 @@ const inactive: Subscription = {
   is_active: false,
 };
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => vi.resetAllMocks());
 
 describe("SubscriptionFormModal", () => {
   it("creates an active subscription with the entered fields", async () => {
@@ -120,4 +120,53 @@ describe("SubscriptionFormModal", () => {
     render(<SubscriptionFormModal subscription={inactive} onClose={vi.fn()} onSaved={vi.fn()} />);
     expect(screen.queryByLabelText(/Ya pagué este período/)).not.toBeInTheDocument();
   });
+});
+
+it("retains an initial historical payment draft after a conflict and retries it", async () => {
+  const { ApiError } = await import("../../../shared/api");
+  vi.mocked(api.createSubscription).mockRejectedValueOnce(new ApiError(409, "Revisa el pago inicial"))
+    .mockResolvedValueOnce({ ...inactive, is_active: true });
+  const saved = vi.fn();
+  render(<SubscriptionFormModal onClose={vi.fn()} onSaved={saved} />);
+  await userEvent.type(screen.getByLabelText("Nombre"), "Música histórica");
+  await userEvent.type(screen.getByLabelText(/^Precio/), "20.10");
+  await userEvent.click(screen.getByLabelText(/Ya pagué este período/));
+  fireEvent.change(screen.getByLabelText(/^Fecha del cobro ya pagado/), { target: { value: "2025-01-31" } });
+  fireEvent.change(screen.getByLabelText("Fecha real del pago"), { target: { value: "2025-02-01" } });
+  const amount = screen.getByLabelText(/^Importe pagado/);
+  await userEvent.clear(amount); await userEvent.type(amount, "19.90");
+  await userEvent.click(screen.getByRole("button", { name: "Crear suscripción" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Revisa el pago inicial");
+  expect(screen.getByLabelText(/^Fecha del cobro ya pagado/)).toHaveValue("2025-01-31");
+  expect(screen.getByLabelText("Fecha real del pago")).toHaveValue("2025-02-01");
+  expect(amount).toHaveValue(19.9); expect(saved).not.toHaveBeenCalled();
+  await userEvent.click(screen.getByRole("button", { name: "Crear suscripción" }));
+  await waitFor(() => expect(saved).toHaveBeenCalledOnce());
+  expect(api.createSubscription).toHaveBeenCalledTimes(2);
+});
+
+it("reactivates only after a reviewed future date and sends just the changed fields", async () => {
+  const date = addCalendarDays(todayInLima(), 10);
+  vi.mocked(api.updateSubscription).mockResolvedValueOnce({ ...inactive, is_active: true, renewal_date: date });
+  const saved = vi.fn();
+  render(<SubscriptionFormModal subscription={inactive} onClose={vi.fn()} onSaved={saved} />);
+  await userEvent.click(screen.getByRole("checkbox"));
+  fireEvent.change(screen.getByLabelText(/^Próxima fecha de cobro/), { target: { value: date } });
+  await userEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+  await waitFor(() => expect(saved).toHaveBeenCalledOnce());
+  expect(api.updateSubscription).toHaveBeenCalledWith(inactive.subscription_id, { renewal_date: date, is_active: true });
+});
+
+it("keeps metadata edits on an overdue subscription after an update conflict", async () => {
+  const { ApiError } = await import("../../../shared/api");
+  vi.mocked(api.updateSubscription).mockRejectedValueOnce(new ApiError(409, "La suscripción cambió"));
+  const saved = vi.fn();
+  render(<SubscriptionFormModal subscription={inactive} onClose={vi.fn()} onSaved={saved} />);
+  await userEvent.clear(screen.getByLabelText("Nombre"));
+  await userEvent.type(screen.getByLabelText("Nombre"), "Borrador conservado");
+  await userEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("La suscripción cambió");
+  expect(screen.getByLabelText("Nombre")).toHaveValue("Borrador conservado");
+  expect(api.updateSubscription).toHaveBeenCalledWith(inactive.subscription_id, { name: "Borrador conservado" });
+  expect(saved).not.toHaveBeenCalled();
 });

@@ -1,3 +1,4 @@
+import { subscriptionApi } from "../features/subscriptions";
 import { debtApi } from "../features/debts";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
@@ -16,9 +17,9 @@ const totals: UtilityMonthlySummary = {
 beforeEach(() => {
   vi.spyOn(format, "todayInLima").mockReturnValue("2026-11-30");
   vi.spyOn(api, "getExpenseMonthlySummary").mockResolvedValue({ year: 2026, month: 11, count: 2, total_amount: "14.00", categories: [], subcategories: [], days: [] });
-  vi.spyOn(api, "getSummary").mockResolvedValue({ total_monthly_cost: "100.00" });
-  vi.spyOn(api, "getAlerts").mockResolvedValue([]);
-  vi.spyOn(api, "listSubscriptions").mockResolvedValue([]);
+  vi.spyOn(subscriptionApi, "getSummary").mockResolvedValue({ total_monthly_cost: "100.00" });
+  vi.spyOn(subscriptionApi, "getAlerts").mockResolvedValue([]);
+  vi.spyOn(subscriptionApi, "listSubscriptions").mockResolvedValue([]);
   vi.spyOn(api, "getUtilityMonthlySummary").mockResolvedValue(totals);
   vi.spyOn(debtApi, "getDebtMonthlySummary").mockResolvedValue({
     year: 2026, month: 11, pending_count: 2, paid_count: 1,
@@ -63,11 +64,11 @@ it("retries Services independently when subscriptions loaded successfully", asyn
   await userEvent.click(within(services).getByRole("button", { name: "Reintentar" }));
   await within(services).findByText("Pendiente · 2");
   expect(api.getUtilityMonthlySummary).toHaveBeenCalledTimes(2);
-  expect(api.getSummary).toHaveBeenCalledTimes(1);
+  expect(subscriptionApi.getSummary).toHaveBeenCalledTimes(1);
 });
 
 it("keeps Services available when the subscription section fails", async () => {
-  vi.mocked(api.getSummary).mockRejectedValue(new ApiError(500, "No se pudo consultar Suscripciones."));
+  vi.mocked(subscriptionApi.getSummary).mockRejectedValue(new ApiError(500, "No se pudo consultar Suscripciones."));
   openDashboard();
   expect(await screen.findByRole("alert")).toHaveTextContent("No se pudo consultar Suscripciones.");
   const services = screen.getByRole("region", { name: "Servicios de este mes" });
@@ -125,7 +126,7 @@ it("retries debt failures independently without showing stale or zero amounts", 
   await userEvent.click(within(debts).getByRole("button", { name: "Reintentar" }));
   await within(debts).findByText("Cuotas pendientes · 2");
   expect(debtApi.getDebtMonthlySummary).toHaveBeenCalledTimes(2);
-  expect(api.getSummary).toHaveBeenCalledTimes(1);
+  expect(subscriptionApi.getSummary).toHaveBeenCalledTimes(1);
   expect(api.getUtilityMonthlySummary).toHaveBeenCalledTimes(1);
 });
 
@@ -154,7 +155,7 @@ it("separates performed daily expenses and retries their summary independently",
   expect(expenses).toHaveTextContent("no incorpora pagos de los otros módulos");
   expect(within(expenses).getByRole("link", { name: "Ver análisis de gastos" })).toHaveAttribute("href", "/gastos?period=2026-11&view=analysis");
   expect(api.getExpenseMonthlySummary).toHaveBeenCalledWith(expect.objectContaining({ year: 2026, month: 11 }));
-  expect(api.getSummary).toHaveBeenCalledTimes(1);
+  expect(subscriptionApi.getSummary).toHaveBeenCalledTimes(1);
 });
 
 it("does not invent daily expense totals while loading and explains an empty month", async () => {
@@ -168,4 +169,19 @@ it("does not invent daily expense totals while loading and explains an empty mon
   expect(await within(expenses).findByText("Aún no hay gastos diarios vigentes registrados este mes.")).toBeInTheDocument();
   expect(expenses).toHaveTextContent("0.00");
   expect(within(expenses).getByRole("link", { name: "Ver análisis de gastos" })).toBeInTheDocument();
+});
+
+it("keeps the subscription estimate above the other modules and alerts below them with one grouped query", async () => {
+  openDashboard();
+  const estimate = await screen.findByRole("region", { name: "Gasto mensual estimado" });
+  const services = screen.getByRole("region", { name: "Servicios de este mes" });
+  const debts = screen.getByRole("region", { name: "Deudas de este mes" });
+  const expenses = screen.getByRole("region", { name: "Gastos diarios de este mes" });
+  const alerts = screen.getByRole("heading", { name: "Cobros pendientes de suscripciones" });
+  for (const [first, next] of [[estimate, services], [services, debts], [debts, expenses], [expenses, alerts]]) {
+    expect(first.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  }
+  expect(subscriptionApi.getSummary).toHaveBeenCalledTimes(1);
+  expect(subscriptionApi.getAlerts).toHaveBeenCalledTimes(1);
+  expect(subscriptionApi.listSubscriptions).toHaveBeenCalledTimes(1);
 });

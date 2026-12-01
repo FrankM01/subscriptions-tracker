@@ -64,8 +64,9 @@ reciben una instantánea neutral obtenida mediante SQL y un reloj inyectable.
 
 En el frontend, `src/app` compone el arranque, las rutas y el layout; `src/shared`
 contiene transporte autenticado, autenticación, tema, UI y formatos comunes.
-`src/features/debts` reúne tipos, cliente API, hooks, páginas, formularios y resumen
-de Deudas; las rutas y Dashboard lo consumen mediante su entrada pública.
+`src/features/debts` y `src/features/subscriptions` reúnen tipos, cliente API,
+hooks, páginas, formularios y datos del dashboard de cada módulo; las rutas y
+Dashboard los consumen mediante sus entradas públicas.
 Las páginas, tipos y endpoints globales se migran por etapas; las rutas antiguas
 de código compartido conservan reexportaciones temporales hasta A12.
 

@@ -1,13 +1,7 @@
+import { subscriptionApi } from "./features/subscriptions";
 import { debtApi } from "./features/debts";
 import type {
   ExpenseMonthlySummary, ExpenseSummaryFilters, Expense, ExpenseInput, ExpenseFilters, ExpensePage, ExpenseCategory, ExpenseSubcategory, ExpenseCategoryUpdateInput,
-  RenewalAlert,
-  RenewalConfirmationInput,
-  RenewalEntry,
-  Subscription,
-  SubscriptionInput,
-  SubscriptionUpdateInput,
-  Summary,
   Utility, UtilityInput, UtilityUpdateInput, UtilityEntry, UtilityEntryInput,
   UtilityEntryUpdateInput, UtilityPaymentConfirmationInput, UtilityMonthlySummary,
 } from "./types";
@@ -44,23 +38,7 @@ export const api = {
   restoreExpense: (id: string) => request<Expense>(`/expenses/${id}/restore`, { method: "POST" }),
   // Transitional API surface until A12.
   ...debtApi,
-  listSubscriptions: () => request<Subscription[]>("/subscriptions"),
-  getSummary: () => request<Summary>("/subscriptions/summary"),
-  getAlerts: () => request<RenewalAlert[]>("/subscriptions/alerts"),
-  createSubscription: (input: SubscriptionInput) =>
-    request<Subscription>("/subscriptions", { method: "POST", body: JSON.stringify(input) }),
-  updateSubscription: (id: string, input: SubscriptionUpdateInput) =>
-    request<Subscription>(`/subscriptions/${id}`, { method: "PUT", body: JSON.stringify(input) }),
-  deleteSubscription: (id: string) =>
-    request<void>(`/subscriptions/${id}`, { method: "DELETE" }),
-  listRenewals: (id: string) => request<RenewalEntry[]>(`/subscriptions/${id}/renewals`),
-  confirmRenewal: (id: string, input: RenewalConfirmationInput) =>
-    request<RenewalEntry>(`/subscriptions/${id}/renewals`, {
-      method: "POST",
-      body: JSON.stringify(input),
-    }),
-  undoRenewal: (id: string) =>
-    request<Subscription>(`/subscriptions/${id}/renewals/undo`, { method: "POST" }),
+  ...subscriptionApi,
   listUtilities: (isActive?: boolean) =>
     request<Utility[]>(`/utilities${isActive === undefined ? "" : `?is_active=${isActive}`}`),
   getUtility: (id: string) => request<Utility>(`/utilities/${id}`),
