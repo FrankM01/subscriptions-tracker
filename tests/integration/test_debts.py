@@ -23,10 +23,11 @@ from app.shared.http import auth
 from app.shared.http.auth import get_current_user
 from app.shared.infrastructure.database import DEFAULT_DATABASE_PATH, make_engine
 from app.main import app
-from app.models.debt import DebtCreate, DebtPaymentConfirmation, DebtUpdate
-from app.repositories.debt_repository import DebtConflictError, DebtNotFoundError, DebtRepository
-from app.routers.debts import get_service
-from app.services.debt_service import DebtService
+from app.modules.debts.domain.models import DebtCreate, DebtPaymentConfirmation, DebtUpdate
+from app.modules.debts.domain.errors import DebtConflictError, DebtNotFoundError
+from app.modules.debts.adapters.persistence.store import SqlAlchemyDebtStore
+from app.modules.debts.adapters.http.router import get_service
+from app.modules.debts.application.service import DebtService
 from app.shared.domain.dates import today_in_lima
 
 
@@ -55,11 +56,11 @@ def debts(request, tmp_path, monkeypatch):
             connection.execute(text("INSERT INTO utilities (utility_id, name) VALUES ('old', 'Luz')"))
         command.upgrade(config, "head")
         command.check(config)
-        repository = DebtRepository(engine)
-        service = DebtService(repository)
+        store = SqlAlchemyDebtStore(engine)
+        service = DebtService(store)
         app.dependency_overrides[get_service] = lambda: service
         with TestClient(app) as client:
-            yield client, repository, engine, config
+            yield client, service, engine, config
     finally:
         app.dependency_overrides.pop(get_service, None)
         if engine is not None:
@@ -243,25 +244,25 @@ def test_creation_and_schedule_replacement_rollback_on_insert_failure(debts):
 
 @pytest.mark.parametrize("operation", ["confirm", "undo", "schedule_vs_confirm"])
 def test_concurrent_writes_preserve_one_payment_and_calendar(debts, operation):
-    _, repository, _, _ = debts
-    debt = DebtService(repository).create(DebtCreate(
+    _, service, _, _ = debts
+    debt = service.create(DebtCreate(
         name="Loan", creditor="Person", installment_amount=Decimal("10"), total_installments=2,
         first_due_date=date(2025, 1, 31),
     ))
     uid, iid = str(debt.debt_id), str(debt.installments[0].installment_id)
     if operation == "undo":
-        repository.confirm_payment(uid, iid, DebtPaymentConfirmation())
+        service.confirm_payment(uid, iid, DebtPaymentConfirmation())
     barrier = Barrier(2)
 
     def run(index: int) -> str:
         barrier.wait(timeout=10)
         try:
             if operation == "schedule_vs_confirm" and index == 0:
-                repository.update(uid, DebtUpdate(installment_amount=Decimal("20")))
+                service.update(uid, DebtUpdate(installment_amount=Decimal("20")))
             elif operation == "undo":
-                repository.undo_payment(uid, iid)
+                service.undo_payment(uid, iid)
             else:
-                repository.confirm_payment(uid, iid, DebtPaymentConfirmation())
+                service.confirm_payment(uid, iid, DebtPaymentConfirmation())
             return "ok"
         except (DebtConflictError, DebtNotFoundError):
             return "conflict"
@@ -269,7 +270,7 @@ def test_concurrent_writes_preserve_one_payment_and_calendar(debts, operation):
     with ThreadPoolExecutor(max_workers=2) as executor:
         outcomes = list(executor.map(run, range(2)))
     assert sorted(outcomes) == ["conflict", "ok"]
-    final = repository.get(uid)
+    final = service.get(uid)
     assert len(final.installments) == 2
     if operation == "schedule_vs_confirm":
         assert (final.paid_installments, final.remaining_balance) in [
@@ -338,7 +339,7 @@ def test_every_route_rejects_missing_token_and_accepts_signed_token(debts, monke
 def test_unmigrated_database_returns_public_error(debts, tmp_path):
     client, _, _, _ = debts
     missing = make_engine(f"sqlite:///{tmp_path / 'missing.db'}")
-    app.dependency_overrides[get_service] = lambda: DebtService(DebtRepository(missing))
+    app.dependency_overrides[get_service] = lambda: DebtService(SqlAlchemyDebtStore(missing))
     try:
         response = client.get("/debts")
         assert response.status_code == 500

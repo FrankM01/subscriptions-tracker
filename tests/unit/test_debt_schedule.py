@@ -7,8 +7,8 @@ from uuid import uuid4
 import pytest
 from pydantic import ValidationError
 
-from app.models.debt import Debt
-from app.services.debt_schedule import build_installments
+from app.modules.debts.domain.models import Debt
+from app.modules.debts.domain.schedule import build_installments
 
 
 @pytest.mark.parametrize("first,expected", [

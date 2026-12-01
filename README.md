@@ -53,6 +53,9 @@ Engine para pruebas y mantiene los servicios separados por aplicación. El coman
 `app.main:app` sigue siendo el punto de entrada. La infraestructura de base de datos,
 autenticación, servidor del frontend y utilidades neutrales se ubican en `app/shared`;
 la migración de los módulos de negocio se realiza por etapas según el plan del vault.
+Deudas ya está organizado en `app/modules/debts`: dominio y casos de uso sin
+dependencias de HTTP/ORM, contratos de persistencia y adaptadores FastAPI/SQLAlchemy.
+Sus operaciones conservan las transacciones y los bloqueos de cada motor.
 
 El despliegue en AWS es un **entorno personal de aprendizaje**, con acceso
 restringido por IP y autenticación. La configuración y herramientas específicas

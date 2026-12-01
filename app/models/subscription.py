@@ -6,6 +6,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.shared.domain.dates import today_in_lima
+from app.shared.http.schemas import ErrorResponse
 
 
 class BillingCycle(str, Enum):
@@ -143,7 +144,3 @@ class RenewalAlert(BaseModel):
     days_until_renewal: int = Field(
         description="Days until renewal; negative values identify overdue pending renewals."
     )
-
-
-class ErrorResponse(BaseModel):
-    detail: str = Field(description="Human-readable API error message.")
