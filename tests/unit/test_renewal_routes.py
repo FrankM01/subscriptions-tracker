@@ -173,7 +173,7 @@ def test_undo_endpoint_reports_conflict_without_history_or_after_schedule_edit(a
     assert blocked_undo.status_code == 409
 
 
-def test_deleting_subscription_makes_renewal_history_unavailable(api_context):
+def test_delete_preserves_paid_history_until_payment_is_undone(api_context):
     _, client = api_context
     subscription = _create_subscription(client)
     subscription_id = subscription["subscription_id"]
@@ -184,7 +184,10 @@ def test_deleting_subscription_makes_renewal_history_unavailable(api_context):
 
     deleted = client.delete(f"/subscriptions/{subscription_id}")
 
-    assert deleted.status_code == 204
+    assert deleted.status_code == 409
+    assert len(client.get(f"/subscriptions/{subscription_id}/renewals").json()) == 1
+    assert client.post(f"/subscriptions/{subscription_id}/renewals/undo").status_code == 200
+    assert client.delete(f"/subscriptions/{subscription_id}").status_code == 204
     assert client.get(f"/subscriptions/{subscription_id}/renewals").status_code == 404
 
 

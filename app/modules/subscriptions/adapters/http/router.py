@@ -126,6 +126,7 @@ def update_subscription(subscription_id: UUID, data: SubscriptionUpdate, service
     status_code=status.HTTP_204_NO_CONTENT,
     responses={
         404: {"model": ErrorResponse},
+        409: {"model": ErrorResponse},
         500: {"model": ErrorResponse},
     },
 )

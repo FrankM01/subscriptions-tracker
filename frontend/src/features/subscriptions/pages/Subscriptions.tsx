@@ -89,7 +89,7 @@ export function Subscriptions() {
       {formSubscription !== undefined && <SubscriptionFormModal subscription={formSubscription ?? undefined} onClose={() => setFormSubscription(undefined)} onSaved={saved} />}
       {deleting && <ConfirmDialog
         title="Eliminar suscripción"
-        message={`Se eliminará ${deleting.name} junto con todo su historial de cobros. Esta acción no se puede deshacer.`}
+        message={`Se eliminará ${deleting.name} solo si no tiene pagos registrados. Para conservar una suscripción con historial, cancela y usa Archivar. Esta acción no se puede deshacer.`}
         confirmLabel="Eliminar definitivamente"
         destructive
         busy={busyIds.has(deleting.subscription_id)}
@@ -121,7 +121,7 @@ function SubscriptionRow({
       <span className={`status-badge ${subscription.is_active ? "badge-active" : "badge-inactive"}`}><span />{subscription.is_active ? "Activa" : "Inactiva"}</span>
       <div className="row-actions">
         <button aria-label={`Editar ${subscription.name}`} className="button button-quiet button-small" onClick={onEdit} type="button">Editar</button>
-        <button className="button button-quiet button-small" disabled={busy} onClick={onToggle} type="button">{busy ? "…" : subscription.is_active ? "Desactivar" : "Reactivar"}</button>
+        <button className="button button-quiet button-small" disabled={busy} onClick={onToggle} type="button">{busy ? "…" : subscription.is_active ? "Archivar" : "Reactivar"}</button>
         <button aria-label={`Eliminar ${subscription.name}`} className="icon-button row-delete" disabled={busy} onClick={onDelete} type="button"><span className="sr-only">Eliminar</span><Icon name="close" /></button>
       </div>
     </article>

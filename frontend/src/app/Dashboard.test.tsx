@@ -1,3 +1,4 @@
+import { balanceApi } from "../features/balance";
 import { incomeApi } from "../features/income";
 import { utilityApi } from "../features/utilities";
 import { subscriptionApi } from "../features/subscriptions";
@@ -23,6 +24,7 @@ const incomeTotals: Awaited<ReturnType<typeof incomeApi.getMonthlySummary>> = {
 };
 
 beforeEach(() => {
+  vi.spyOn(balanceApi, "summary").mockResolvedValue({year:2026,month:11,start_date:"2026-11-01",end_date:"2026-11-30",income_amount:"3200.10",subscriptions_amount:"0.00",utilities_amount:"0.00",expenses_amount:"14.00",debts_amount:"0.00",outflow_amount:"14.00",available_amount:"3186.10"});
   vi.spyOn(incomeApi, "getMonthlySummary").mockResolvedValue(incomeTotals);
   vi.spyOn(format, "todayInLima").mockReturnValue("2026-11-30");
   vi.spyOn(api, "getExpenseMonthlySummary").mockResolvedValue({ year: 2026, month: 11, count: 2, total_amount: "14.00", categories: [], subcategories: [], days: [] });

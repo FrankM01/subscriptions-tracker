@@ -1,3 +1,4 @@
+import { MonthlyBalance } from "../features/balance";
 import { IncomeDashboardSummary } from "../features/income";
 import { Link } from "react-router-dom";
 import { Icon } from "../shared/ui/Icon";
@@ -13,6 +14,7 @@ export function Dashboard() {
         <div><h1>Resumen</h1><p>Tus ingresos, suscripciones, servicios, deudas y gastos diarios en un solo lugar.</p></div>
         <Link className="button button-primary" to="/suscripciones"><Icon name="plus" />Administrar suscripciones</Link>
       </div>
+      <MonthlyBalance />
       <SubscriptionDashboardSummary state={subscriptions} />
       <UtilityDashboardSummary />
       <DebtDashboardSummary />

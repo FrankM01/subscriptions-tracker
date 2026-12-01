@@ -158,7 +158,7 @@ it("keeps the date and focus for consecutive entries when saving into another fi
   await waitFor(() => expect(within(form).getByLabelText("Producto o descripción")).toHaveFocus());
   expect(screen.getByLabelText("Filtrar categoría")).toHaveValue("");
   expect(screen.getByLabelText("Estado de gastos")).toHaveValue("active");
-  expect(screen.getByLabelText("Buscar descripción")).toHaveValue("");
+  await waitFor(() => expect(screen.getByLabelText("Buscar descripción")).toHaveValue(""));
 });
 
 it("does not let an earlier save navigate or close a new editor after browser navigation", async () => {
