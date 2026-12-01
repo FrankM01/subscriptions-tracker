@@ -23,6 +23,7 @@ assert register_orm_models() is metadata
 assert set(metadata.tables) == {
     "subscriptions", "renewals", "utilities", "utility_entries", "debts", "debt_installments",
     "expense_categories", "expense_subcategories", "expenses",
+    "income_accounts", "income_categories", "incomes",
 }
 assert "app.bootstrap" not in sys.modules
 assert "app.main" not in sys.modules

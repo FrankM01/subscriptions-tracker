@@ -10,5 +10,6 @@ def register_orm_models() -> MetaData:
     from app.modules.debts.adapters.persistence import records as debts
     from app.modules.utilities.adapters.persistence import records as utilities
     from app.modules.expenses.adapters.persistence import records as expenses
+    from app.modules.income.adapters.persistence import records as income
 
     return Base.metadata

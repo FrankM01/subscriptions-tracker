@@ -1,6 +1,6 @@
 {
   "alembic_heads": [
-    "c48d19a20f65"
+    "e72b630d91af"
   ],
   "dialect": "postgresql",
   "tables": [
@@ -496,6 +496,245 @@
       "primary_key": {
         "columns": [
           "expense_id"
+        ],
+        "name": null
+      }
+    },
+    {
+      "columns": [
+        {
+          "autoincrement": "auto",
+          "name": "account_id",
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(36)"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "name",
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(100)"
+        }
+      ],
+      "constraints": [
+        {
+          "columns": [
+            "name"
+          ],
+          "kind": "unique",
+          "name": "uq_income_accounts_name"
+        },
+        {
+          "kind": "check",
+          "name": "ck_income_accounts_name",
+          "sql": "length(trim(name)) > 0"
+        }
+      ],
+      "indexes": [],
+      "name": "income_accounts",
+      "primary_key": {
+        "columns": [
+          "account_id"
+        ],
+        "name": null
+      }
+    },
+    {
+      "columns": [
+        {
+          "autoincrement": "auto",
+          "name": "category_id",
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(36)"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "name",
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(100)"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "name_key",
+          "nullable": false,
+          "server_default": null,
+          "type": "TEXT"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "is_active",
+          "nullable": false,
+          "server_default": "true",
+          "type": "BOOLEAN"
+        }
+      ],
+      "constraints": [
+        {
+          "columns": [
+            "name_key"
+          ],
+          "kind": "unique",
+          "name": "uq_income_categories_key"
+        },
+        {
+          "kind": "check",
+          "name": "ck_income_categories_key",
+          "sql": "length(trim(name_key)) > 0"
+        },
+        {
+          "kind": "check",
+          "name": "ck_income_categories_name",
+          "sql": "length(trim(name)) > 0"
+        }
+      ],
+      "indexes": [],
+      "name": "income_categories",
+      "primary_key": {
+        "columns": [
+          "category_id"
+        ],
+        "name": null
+      }
+    },
+    {
+      "columns": [
+        {
+          "autoincrement": "auto",
+          "name": "income_id",
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(36)"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "amount_cents",
+          "nullable": false,
+          "server_default": null,
+          "type": "INTEGER"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "received_date",
+          "nullable": false,
+          "server_default": null,
+          "type": "DATE"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "category_id",
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(36)"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "account_id",
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(36)"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "source",
+          "nullable": true,
+          "server_default": null,
+          "type": "VARCHAR(200)"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "notes",
+          "nullable": true,
+          "server_default": null,
+          "type": "TEXT"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "is_voided",
+          "nullable": false,
+          "server_default": "false",
+          "type": "BOOLEAN"
+        }
+      ],
+      "constraints": [
+        {
+          "columns": [
+            "account_id"
+          ],
+          "deferrable": null,
+          "initially": null,
+          "kind": "foreign_key",
+          "name": null,
+          "ondelete": "RESTRICT",
+          "onupdate": null,
+          "references": [
+            "income_accounts.account_id"
+          ]
+        },
+        {
+          "columns": [
+            "category_id"
+          ],
+          "deferrable": null,
+          "initially": null,
+          "kind": "foreign_key",
+          "name": null,
+          "ondelete": "RESTRICT",
+          "onupdate": null,
+          "references": [
+            "income_categories.category_id"
+          ]
+        },
+        {
+          "kind": "check",
+          "name": "ck_incomes_amount",
+          "sql": "amount_cents BETWEEN 1 AND 999999999"
+        },
+        {
+          "kind": "check",
+          "name": "ck_incomes_date",
+          "sql": "received_date >= '1900-01-01'"
+        },
+        {
+          "kind": "check",
+          "name": "ck_incomes_notes_length",
+          "sql": "notes IS NULL OR length(notes) <= 2000"
+        },
+        {
+          "kind": "check",
+          "name": "ck_incomes_source_length",
+          "sql": "source IS NULL OR length(source) <= 200"
+        }
+      ],
+      "indexes": [
+        {
+          "expressions": [
+            "incomes.account_id"
+          ],
+          "name": "ix_incomes_account_id",
+          "unique": false
+        },
+        {
+          "expressions": [
+            "incomes.category_id"
+          ],
+          "name": "ix_incomes_category_id",
+          "unique": false
+        },
+        {
+          "expressions": [
+            "incomes.received_date"
+          ],
+          "name": "ix_incomes_received_date",
+          "unique": false
+        }
+      ],
+      "name": "incomes",
+      "primary_key": {
+        "columns": [
+          "income_id"
         ],
         "name": null
       }
