@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { App } from "../App";
-import { api, ApiError } from "../api";
+import { App } from "./App";
+import { expenseApi as api } from "../features/expenses";
+import { ApiError } from "../shared/api";
 import { todayInLima } from "../shared/lib/format";
 import type { Expense, ExpenseCategory } from "../types";
 
@@ -143,4 +144,46 @@ it("validates fractional quantity while keeping today's default for a new expens
   fireEvent.change(within(form).getByLabelText("Cantidad"), { target: { value: "0.125" } });
   fireEvent.change(within(form).getByLabelText("Fecha del gasto"), { target: { value: todayInLima() } });
   expect(within(form).getByLabelText("Cantidad")).toHaveValue("0.125");
+});
+
+it("keeps the date and focus for consecutive entries when saving into another filtered month", async () => {
+  vi.spyOn(api, "createExpense").mockImplementation(async (input) => ({ ...input, expense_id: "new", is_voided: false }));
+  await open("/gastos?period=2025-11&category_id=food&state=all&search=pan");
+  const form = await fillNewExpense();
+  fireEvent.change(within(form).getByLabelText("Fecha del gasto"), { target: { value: "2025-10-02" } });
+  await userEvent.click(within(form).getByRole("button", { name: "Guardar y agregar otro" }));
+  await waitFor(() => expect(window.location.search).toBe("?period=2025-10"));
+  expect(screen.getByRole("region", { name: "Nuevo gasto" })).toBe(form);
+  expect(within(form).getByLabelText("Fecha del gasto")).toHaveValue("2025-10-02");
+  await waitFor(() => expect(within(form).getByLabelText("Producto o descripción")).toHaveFocus());
+  expect(screen.getByLabelText("Filtrar categoría")).toHaveValue("");
+  expect(screen.getByLabelText("Estado de gastos")).toHaveValue("active");
+  expect(screen.getByLabelText("Buscar descripción")).toHaveValue("");
+});
+
+it("does not let an earlier save navigate or close a new editor after browser navigation", async () => {
+  let finish!: (value: Expense) => void;
+  vi.spyOn(api, "createExpense").mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+  await open(); const previous = await fillNewExpense();
+  await userEvent.click(within(previous).getByRole("button", { name: "Guardar gasto" }));
+  act(() => { window.history.pushState({}, "", "/gastos?period=2025-10"); window.dispatchEvent(new PopStateEvent("popstate")); });
+  await screen.findByRole("heading", { name: "Movimientos" });
+  expect(screen.queryByRole("region", { name: "Nuevo gasto" })).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Nuevo gasto" }));
+  const current = screen.getByRole("region", { name: "Nuevo gasto" });
+  await userEvent.type(within(current).getByLabelText("Producto o descripción"), "Borrador actual");
+  await act(async () => finish({ ...expenses[0], expense_id: "saved" }));
+  expect(window.location.search).toBe("?period=2025-10");
+  expect(screen.getByRole("region", { name: "Nuevo gasto" })).toBe(current);
+  expect(within(current).getByLabelText("Producto o descripción")).toHaveValue("Borrador actual");
+});
+
+it("retains the explicit void confirmation after conflict and permits retry", async () => {
+  const annul = vi.spyOn(api, "voidExpense").mockRejectedValueOnce(new ApiError(409, "El gasto cambió")).mockImplementationOnce(async () => { expenses[0].is_voided = true; return expenses[0]; });
+  await open(); await userEvent.click(screen.getByRole("button", { name: "Anular gasto Almuerzo" }));
+  await userEvent.click(screen.getByRole("button", { name: "Confirmar anulación" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("El gasto cambió");
+  expect(screen.getByRole("region", { name: "Anular gasto" })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Confirmar anulación" }));
+  expect(await screen.findByText("No hay gastos con estos filtros")).toBeInTheDocument(); expect(annul).toHaveBeenCalledTimes(2);
 });

@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { App } from "../App";
-import { api, ApiError } from "../api";
+import { App } from "./App";
+import { expenseApi as api } from "../features/expenses";
+import { ApiError } from "../shared/api";
 import type { ExpenseCategory } from "../types";
 
 let categories: ExpenseCategory[];
@@ -56,4 +57,17 @@ it("archives the parent without losing children and reactivates it", async () =>
   expect(screen.getByText("Bebidas")).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Reactivar categoría Alimentación" }));
   await waitFor(() => expect(update).toHaveBeenLastCalledWith("food", { is_active: true }));
+});
+
+it("archives and reactivates a child without changing its parent", async () => {
+  const update = vi.spyOn(api, "updateExpenseSubcategory").mockImplementation(async (_parent, _id, input) => {
+    categories[0].subcategories[0] = { ...categories[0].subcategories[0], ...input }; return categories[0].subcategories[0];
+  });
+  await open();
+  await userEvent.click(screen.getByRole("button", { name: "Archivar subcategoría Bebidas de Alimentación" }));
+  await screen.findByRole("button", { name: "Reactivar subcategoría Bebidas de Alimentación" });
+  expect(screen.getByRole("button", { name: "Agregar subcategoría a Alimentación" })).toBeEnabled();
+  await userEvent.click(screen.getByRole("button", { name: "Reactivar subcategoría Bebidas de Alimentación" }));
+  await waitFor(() => expect(update).toHaveBeenLastCalledWith("food", "drinks", { is_active: true }));
+  expect(categories[0].is_active).toBe(true);
 });

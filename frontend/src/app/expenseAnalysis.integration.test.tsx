@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { api, ApiError } from "../api";
-import { App } from "../App";
+import { expenseApi as api, ExpenseAnalysis } from "../features/expenses";
+import { ApiError } from "../shared/api";
+import { App } from "./App";
 import type { ExpenseMonthlySummary } from "../types";
-import { ExpenseAnalysis } from "./ExpenseAnalysis";
 
 const summary: ExpenseMonthlySummary = {
   year: 2025, month: 11, count: 3, total_amount: "17.00",

@@ -64,12 +64,13 @@ reciben una instantánea neutral obtenida mediante SQL y un reloj inyectable.
 
 En el frontend, `src/app` compone el arranque, las rutas y el layout; `src/shared`
 contiene transporte autenticado, autenticación, tema, UI y formatos comunes.
-`src/features/debts`, `src/features/subscriptions` y `src/features/utilities` reúnen tipos, cliente API,
-hooks, páginas, formularios y datos del dashboard de cada módulo; las rutas y
-Dashboard los consumen mediante sus entradas públicas. Servicios encapsula período,
-filtros e historial mensual; el comprobador de fronteras ya no requiere excepciones.
-Las páginas, tipos y endpoints globales se migran por etapas; las rutas antiguas
-de código compartido conservan reexportaciones temporales hasta A12.
+Los cuatro módulos (`src/features/subscriptions`, `utilities`, `debts` y `expenses`)
+reúnen tipos, cliente API, hooks, páginas, formularios y resúmenes propios.
+App y Dashboard los consumen mediante sus entradas públicas; Dashboard conserva
+consultas independientes por módulo y separa estimaciones de pagos y gastos reales.
+Gastos encapsula filtros de URL, categorías, movimientos paginados y análisis mensual.
+El comprobador de fronteras no requiere excepciones. Las páginas, tipos y endpoints
+globales conservan fachadas temporales hasta A12.
 
 El despliegue en AWS es un **entorno personal de aprendizaje**, con acceso
 restringido por IP y autenticación. La configuración y herramientas específicas
