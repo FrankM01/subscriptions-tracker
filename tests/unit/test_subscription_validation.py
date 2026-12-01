@@ -4,8 +4,9 @@ from decimal import Decimal
 import pytest
 from pydantic import ValidationError
 
-from app.models.subscription import BillingCycle, SubscriptionCreate, SubscriptionUpdate
-from app.utils.dates import today_in_lima
+from app.modules.subscriptions.domain.models import BillingCycle
+from app.modules.subscriptions.adapters.http.schemas import SubscriptionCreate, SubscriptionUpdate
+from app.shared.domain.dates import today_in_lima
 
 
 @pytest.mark.parametrize("name", ["", "   ", "\t\n"])

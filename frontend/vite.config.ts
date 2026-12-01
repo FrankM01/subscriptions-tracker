@@ -9,12 +9,16 @@ export default defineConfig({
     proxy: {
       "/auth": "http://127.0.0.1:8000",
       "/subscriptions": "http://127.0.0.1:8000",
+      "/utilities": "http://127.0.0.1:8000",
+      "/debts": "http://127.0.0.1:8000",
+      "/expenses": "http://127.0.0.1:8000",
+      "/expense-categories": "http://127.0.0.1:8000",
     },
   },
   test: {
     environment: "jsdom",
-    setupFiles: "./src/test/setup.ts",
+    setupFiles: "./src/shared/test/setup.ts",
     css: true,
-    exclude: ["**/node_modules/**", "**/dist/**", "e2e/**"],
+    exclude: ["**/node_modules/**", "**/dist/**", "e2e/**", "scripts/**"],
   },
 });

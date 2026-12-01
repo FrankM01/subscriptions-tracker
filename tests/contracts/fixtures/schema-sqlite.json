@@ -1,0 +1,865 @@
+{
+  "alembic_heads": [
+    "c48d19a20f65"
+  ],
+  "dialect": "sqlite",
+  "tables": [
+    {
+      "columns": [
+        {
+          "autoincrement": "auto",
+          "name": "installment_id",
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(36)"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "debt_id",
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(36)"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "number",
+          "nullable": false,
+          "server_default": null,
+          "type": "INTEGER"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "amount_cents",
+          "nullable": false,
+          "server_default": null,
+          "type": "INTEGER"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "due_date",
+          "nullable": false,
+          "server_default": null,
+          "type": "DATE"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "paid_date",
+          "nullable": true,
+          "server_default": null,
+          "type": "DATE"
+        }
+      ],
+      "constraints": [
+        {
+          "columns": [
+            "debt_id"
+          ],
+          "deferrable": null,
+          "initially": null,
+          "kind": "foreign_key",
+          "name": null,
+          "ondelete": "RESTRICT",
+          "onupdate": null,
+          "references": [
+            "debts.debt_id"
+          ]
+        },
+        {
+          "columns": [
+            "debt_id",
+            "number"
+          ],
+          "kind": "unique",
+          "name": "uq_debt_installments_number"
+        },
+        {
+          "kind": "check",
+          "name": "ck_debt_installments_amount_positive",
+          "sql": "amount_cents > 0"
+        },
+        {
+          "kind": "check",
+          "name": "ck_debt_installments_number_positive",
+          "sql": "number > 0"
+        }
+      ],
+      "indexes": [
+        {
+          "expressions": [
+            "debt_installments.debt_id"
+          ],
+          "name": "ix_debt_installments_debt_id",
+          "unique": false
+        }
+      ],
+      "name": "debt_installments",
+      "primary_key": {
+        "columns": [
+          "installment_id"
+        ],
+        "name": null
+      }
+    },
+    {
+      "columns": [
+        {
+          "autoincrement": "auto",
+          "name": "debt_id",
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(36)"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "name",
+          "nullable": false,
+          "server_default": null,
+          "type": "TEXT"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "creditor",
+          "nullable": false,
+          "server_default": null,
+          "type": "TEXT"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "installment_amount_cents",
+          "nullable": false,
+          "server_default": null,
+          "type": "INTEGER"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "total_installments",
+          "nullable": false,
+          "server_default": null,
+          "type": "INTEGER"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "previously_paid_installments",
+          "nullable": false,
+          "server_default": null,
+          "type": "INTEGER"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "first_due_date",
+          "nullable": true,
+          "server_default": null,
+          "type": "DATE"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "notes",
+          "nullable": true,
+          "server_default": null,
+          "type": "TEXT"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "is_active",
+          "nullable": false,
+          "server_default": "1",
+          "type": "BOOLEAN"
+        }
+      ],
+      "constraints": [
+        {
+          "kind": "check",
+          "name": "ck_debts_amount_positive",
+          "sql": "installment_amount_cents > 0"
+        },
+        {
+          "kind": "check",
+          "name": "ck_debts_creditor_nonempty",
+          "sql": "length(trim(creditor)) > 0"
+        },
+        {
+          "kind": "check",
+          "name": "ck_debts_first_due_date",
+          "sql": "(previously_paid_installments < total_installments AND first_due_date IS NOT NULL) OR (previously_paid_installments = total_installments AND first_due_date IS NULL)"
+        },
+        {
+          "kind": "check",
+          "name": "ck_debts_name_nonempty",
+          "sql": "length(trim(name)) > 0"
+        },
+        {
+          "kind": "check",
+          "name": "ck_debts_previous_range",
+          "sql": "previously_paid_installments BETWEEN 0 AND total_installments"
+        },
+        {
+          "kind": "check",
+          "name": "ck_debts_total_positive",
+          "sql": "total_installments > 0"
+        }
+      ],
+      "indexes": [],
+      "name": "debts",
+      "primary_key": {
+        "columns": [
+          "debt_id"
+        ],
+        "name": null
+      }
+    },
+    {
+      "columns": [
+        {
+          "autoincrement": "auto",
+          "name": "category_id",
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(36)"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "name",
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(100)"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "name_key",
+          "nullable": false,
+          "server_default": null,
+          "type": "TEXT"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "is_active",
+          "nullable": false,
+          "server_default": "1",
+          "type": "BOOLEAN"
+        }
+      ],
+      "constraints": [
+        {
+          "columns": [
+            "name_key"
+          ],
+          "kind": "unique",
+          "name": "uq_expense_categories_key"
+        },
+        {
+          "kind": "check",
+          "name": "ck_expense_categories_key",
+          "sql": "length(trim(name_key)) > 0"
+        },
+        {
+          "kind": "check",
+          "name": "ck_expense_categories_name",
+          "sql": "length(trim(name)) > 0"
+        }
+      ],
+      "indexes": [],
+      "name": "expense_categories",
+      "primary_key": {
+        "columns": [
+          "category_id"
+        ],
+        "name": null
+      }
+    },
+    {
+      "columns": [
+        {
+          "autoincrement": "auto",
+          "name": "subcategory_id",
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(36)"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "category_id",
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(36)"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "name",
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(100)"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "name_key",
+          "nullable": false,
+          "server_default": null,
+          "type": "TEXT"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "is_active",
+          "nullable": false,
+          "server_default": "1",
+          "type": "BOOLEAN"
+        }
+      ],
+      "constraints": [
+        {
+          "columns": [
+            "category_id"
+          ],
+          "deferrable": null,
+          "initially": null,
+          "kind": "foreign_key",
+          "name": null,
+          "ondelete": "RESTRICT",
+          "onupdate": null,
+          "references": [
+            "expense_categories.category_id"
+          ]
+        },
+        {
+          "columns": [
+            "category_id",
+            "name_key"
+          ],
+          "kind": "unique",
+          "name": "uq_expense_subcategories_key"
+        },
+        {
+          "columns": [
+            "category_id",
+            "subcategory_id"
+          ],
+          "kind": "unique",
+          "name": "uq_expense_subcategories_parent"
+        },
+        {
+          "kind": "check",
+          "name": "ck_expense_subcategories_key",
+          "sql": "length(trim(name_key)) > 0"
+        },
+        {
+          "kind": "check",
+          "name": "ck_expense_subcategories_name",
+          "sql": "length(trim(name)) > 0"
+        }
+      ],
+      "indexes": [
+        {
+          "expressions": [
+            "expense_subcategories.category_id"
+          ],
+          "name": "ix_expense_subcategories_category_id",
+          "unique": false
+        }
+      ],
+      "name": "expense_subcategories",
+      "primary_key": {
+        "columns": [
+          "subcategory_id"
+        ],
+        "name": null
+      }
+    },
+    {
+      "columns": [
+        {
+          "autoincrement": "auto",
+          "name": "expense_id",
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(36)"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "description",
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(200)"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "quantity_millis",
+          "nullable": false,
+          "server_default": null,
+          "type": "INTEGER"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "total_amount_cents",
+          "nullable": false,
+          "server_default": null,
+          "type": "INTEGER"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "expense_date",
+          "nullable": false,
+          "server_default": null,
+          "type": "DATE"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "category_id",
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(36)"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "subcategory_id",
+          "nullable": true,
+          "server_default": null,
+          "type": "VARCHAR(36)"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "notes",
+          "nullable": true,
+          "server_default": null,
+          "type": "TEXT"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "is_voided",
+          "nullable": false,
+          "server_default": "0",
+          "type": "BOOLEAN"
+        }
+      ],
+      "constraints": [
+        {
+          "columns": [
+            "category_id"
+          ],
+          "deferrable": null,
+          "initially": null,
+          "kind": "foreign_key",
+          "name": null,
+          "ondelete": "RESTRICT",
+          "onupdate": null,
+          "references": [
+            "expense_categories.category_id"
+          ]
+        },
+        {
+          "columns": [
+            "category_id",
+            "subcategory_id"
+          ],
+          "deferrable": null,
+          "initially": null,
+          "kind": "foreign_key",
+          "name": "fk_expenses_subcategory_parent",
+          "ondelete": "RESTRICT",
+          "onupdate": null,
+          "references": [
+            "expense_subcategories.category_id",
+            "expense_subcategories.subcategory_id"
+          ]
+        },
+        {
+          "kind": "check",
+          "name": "ck_expenses_description",
+          "sql": "length(trim(description)) > 0"
+        },
+        {
+          "kind": "check",
+          "name": "ck_expenses_quantity",
+          "sql": "quantity_millis BETWEEN 1 AND 999999999"
+        },
+        {
+          "kind": "check",
+          "name": "ck_expenses_total",
+          "sql": "total_amount_cents BETWEEN 1 AND 999999999"
+        }
+      ],
+      "indexes": [
+        {
+          "expressions": [
+            "expenses.category_id"
+          ],
+          "name": "ix_expenses_category_id",
+          "unique": false
+        },
+        {
+          "expressions": [
+            "expenses.expense_date"
+          ],
+          "name": "ix_expenses_expense_date",
+          "unique": false
+        }
+      ],
+      "name": "expenses",
+      "primary_key": {
+        "columns": [
+          "expense_id"
+        ],
+        "name": null
+      }
+    },
+    {
+      "columns": [
+        {
+          "autoincrement": true,
+          "name": "renewal_id",
+          "nullable": false,
+          "server_default": null,
+          "type": "INTEGER"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "subscription_id",
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(36)"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "scheduled_date",
+          "nullable": false,
+          "server_default": null,
+          "type": "DATE"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "paid_date",
+          "nullable": false,
+          "server_default": null,
+          "type": "DATE"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "paid_amount_cents",
+          "nullable": false,
+          "server_default": null,
+          "type": "INTEGER"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "resulting_renewal_date",
+          "nullable": false,
+          "server_default": null,
+          "type": "DATE"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "resulting_billing_cycle",
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(10)"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "resulting_anchor_day",
+          "nullable": false,
+          "server_default": null,
+          "type": "INTEGER"
+        }
+      ],
+      "constraints": [
+        {
+          "columns": [
+            "subscription_id"
+          ],
+          "deferrable": null,
+          "initially": null,
+          "kind": "foreign_key",
+          "name": null,
+          "ondelete": "CASCADE",
+          "onupdate": null,
+          "references": [
+            "subscriptions.subscription_id"
+          ]
+        },
+        {
+          "columns": [
+            "subscription_id",
+            "scheduled_date"
+          ],
+          "kind": "unique",
+          "name": "uq_renewals_subscription_scheduled"
+        },
+        {
+          "kind": "check",
+          "name": "ck_renewals_paid_amount_positive",
+          "sql": "paid_amount_cents > 0"
+        },
+        {
+          "kind": "check",
+          "name": "ck_renewals_resulting_anchor_day",
+          "sql": "resulting_anchor_day BETWEEN 1 AND 31"
+        },
+        {
+          "kind": "check",
+          "name": "ck_renewals_resulting_billing_cycle",
+          "sql": "resulting_billing_cycle IN ('monthly', 'yearly')"
+        }
+      ],
+      "indexes": [
+        {
+          "expressions": [
+            "renewals.subscription_id"
+          ],
+          "name": "ix_renewals_subscription_id",
+          "unique": false
+        }
+      ],
+      "name": "renewals",
+      "primary_key": {
+        "columns": [
+          "renewal_id"
+        ],
+        "name": null
+      }
+    },
+    {
+      "columns": [
+        {
+          "autoincrement": "auto",
+          "name": "subscription_id",
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(36)"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "name",
+          "nullable": false,
+          "server_default": null,
+          "type": "TEXT"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "cost_cents",
+          "nullable": false,
+          "server_default": null,
+          "type": "INTEGER"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "billing_cycle",
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(10)"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "renewal_date",
+          "nullable": false,
+          "server_default": null,
+          "type": "DATE"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "anchor_day",
+          "nullable": false,
+          "server_default": null,
+          "type": "INTEGER"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "is_active",
+          "nullable": false,
+          "server_default": "1",
+          "type": "BOOLEAN"
+        }
+      ],
+      "constraints": [
+        {
+          "kind": "check",
+          "name": "ck_subscriptions_anchor_day",
+          "sql": "anchor_day BETWEEN 1 AND 31"
+        },
+        {
+          "kind": "check",
+          "name": "ck_subscriptions_billing_cycle",
+          "sql": "billing_cycle IN ('monthly', 'yearly')"
+        },
+        {
+          "kind": "check",
+          "name": "ck_subscriptions_cost_positive",
+          "sql": "cost_cents > 0"
+        },
+        {
+          "kind": "check",
+          "name": "ck_subscriptions_name_nonempty",
+          "sql": "length(trim(name)) > 0"
+        }
+      ],
+      "indexes": [],
+      "name": "subscriptions",
+      "primary_key": {
+        "columns": [
+          "subscription_id"
+        ],
+        "name": null
+      }
+    },
+    {
+      "columns": [
+        {
+          "autoincrement": "auto",
+          "name": "utility_id",
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(36)"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "name",
+          "nullable": false,
+          "server_default": null,
+          "type": "TEXT"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "provider",
+          "nullable": true,
+          "server_default": null,
+          "type": "TEXT"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "is_active",
+          "nullable": false,
+          "server_default": "1",
+          "type": "BOOLEAN"
+        }
+      ],
+      "constraints": [
+        {
+          "kind": "check",
+          "name": "ck_utilities_name_nonempty",
+          "sql": "length(trim(name)) > 0"
+        }
+      ],
+      "indexes": [],
+      "name": "utilities",
+      "primary_key": {
+        "columns": [
+          "utility_id"
+        ],
+        "name": null
+      }
+    },
+    {
+      "columns": [
+        {
+          "autoincrement": "auto",
+          "name": "entry_id",
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(36)"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "utility_id",
+          "nullable": false,
+          "server_default": null,
+          "type": "VARCHAR(36)"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "year",
+          "nullable": false,
+          "server_default": null,
+          "type": "INTEGER"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "month",
+          "nullable": false,
+          "server_default": null,
+          "type": "INTEGER"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "amount_cents",
+          "nullable": false,
+          "server_default": null,
+          "type": "INTEGER"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "due_date",
+          "nullable": true,
+          "server_default": null,
+          "type": "DATE"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "paid_date",
+          "nullable": true,
+          "server_default": null,
+          "type": "DATE"
+        },
+        {
+          "autoincrement": "auto",
+          "name": "notes",
+          "nullable": true,
+          "server_default": null,
+          "type": "TEXT"
+        }
+      ],
+      "constraints": [
+        {
+          "columns": [
+            "utility_id"
+          ],
+          "deferrable": null,
+          "initially": null,
+          "kind": "foreign_key",
+          "name": null,
+          "ondelete": "RESTRICT",
+          "onupdate": null,
+          "references": [
+            "utilities.utility_id"
+          ]
+        },
+        {
+          "columns": [
+            "utility_id",
+            "year",
+            "month"
+          ],
+          "kind": "unique",
+          "name": "uq_utility_entries_period"
+        },
+        {
+          "kind": "check",
+          "name": "ck_utility_entries_amount_positive",
+          "sql": "amount_cents > 0"
+        },
+        {
+          "kind": "check",
+          "name": "ck_utility_entries_month",
+          "sql": "month BETWEEN 1 AND 12"
+        },
+        {
+          "kind": "check",
+          "name": "ck_utility_entries_year",
+          "sql": "year BETWEEN 1900 AND 9999"
+        }
+      ],
+      "indexes": [
+        {
+          "expressions": [
+            "utility_entries.utility_id"
+          ],
+          "name": "ix_utility_entries_utility_id",
+          "unique": false
+        }
+      ],
+      "name": "utility_entries",
+      "primary_key": {
+        "columns": [
+          "entry_id"
+        ],
+        "name": null
+      }
+    }
+  ]
+}

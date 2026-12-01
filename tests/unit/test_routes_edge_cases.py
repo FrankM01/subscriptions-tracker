@@ -18,8 +18,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.routers.subscriptions import set_service
-from app.services.subscription_service import SubscriptionService
+from app.modules.subscriptions.application.service import SubscriptionService
 from tests.helpers import temporary_repository
 
 
@@ -28,10 +27,10 @@ from tests.helpers import temporary_repository
 # ---------------------------------------------------------------------------
 
 @pytest.fixture(autouse=True)
-def configure_repository():
+def configure_repository(monkeypatch):
     """Give each route test an isolated in-memory SQLite database."""
     with temporary_repository() as repository:
-        set_service(SubscriptionService(repository))
+        monkeypatch.setattr(app.state, "subscription_service", SubscriptionService(repository))
         yield repository
 
 

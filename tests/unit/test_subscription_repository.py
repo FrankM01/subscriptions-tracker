@@ -4,8 +4,11 @@ from uuid import uuid4
 
 import pytest
 
-from app.models.subscription import BillingCycle, Subscription, SubscriptionUpdate
-from tests.helpers import temporary_repository
+from app.modules.subscriptions.domain.models import BillingCycle, Subscription
+from app.modules.subscriptions.adapters.http.schemas import SubscriptionUpdate
+from app.modules.subscriptions.application.service import SubscriptionService
+from app.modules.subscriptions.domain.errors import SubscriptionNotFoundError
+from tests.helpers import temporary_repository, read_subscription, seed_subscription
 
 
 def make_subscription(**kwargs) -> Subscription:
@@ -24,17 +27,17 @@ def make_subscription(**kwargs) -> Subscription:
 def test_add_and_get_returns_same_subscription():
     with temporary_repository() as repository:
         subscription = make_subscription()
-        repository.add(subscription)
+        seed_subscription(repository, subscription)
 
-        assert repository.get(str(subscription.subscription_id)) == subscription
+        assert read_subscription(repository, str(subscription.subscription_id)) == subscription
 
 
 def test_list_all_reads_persisted_subscriptions():
     with temporary_repository() as repository:
         first = make_subscription(name="Netflix")
         second = make_subscription(name="Spotify")
-        repository.add(first)
-        repository.add(second)
+        seed_subscription(repository, first)
+        seed_subscription(repository, second)
 
         results = repository.list_all()
         assert {item.subscription_id for item in results} == {
@@ -46,9 +49,9 @@ def test_list_all_reads_persisted_subscriptions():
 def test_update_changes_only_provided_fields():
     with temporary_repository() as repository:
         subscription = make_subscription()
-        repository.add(subscription)
+        seed_subscription(repository, subscription)
 
-        updated = repository.update(
+        updated = SubscriptionService(repository).update(
             str(subscription.subscription_id), SubscriptionUpdate(name="Premium")
         )
 
@@ -60,17 +63,18 @@ def test_update_changes_only_provided_fields():
         assert updated.is_active is subscription.is_active
 
 
-def test_update_nonexistent_subscription_returns_none():
+def test_update_nonexistent_subscription_raises_not_found():
     with temporary_repository() as repository:
-        assert repository.update(str(uuid4()), SubscriptionUpdate(name="Missing")) is None
+        with pytest.raises(SubscriptionNotFoundError):
+            SubscriptionService(repository).update(str(uuid4()), SubscriptionUpdate(name="Missing"))
 
 
 def test_changing_renewal_date_updates_anchor_day():
     with temporary_repository() as repository:
         subscription = make_subscription(renewal_date=date(2027, 1, 31))
-        repository.add(subscription)
+        seed_subscription(repository, subscription)
 
-        repository.update(
+        SubscriptionService(repository).update(
             str(subscription.subscription_id),
             SubscriptionUpdate(renewal_date=date(2027, 2, 28)),
         )
@@ -86,34 +90,37 @@ def test_changing_renewal_date_updates_anchor_day():
 def test_delete_removes_subscription_and_returns_result():
     with temporary_repository() as repository:
         subscription = make_subscription()
-        repository.add(subscription)
+        seed_subscription(repository, subscription)
 
-        assert repository.delete(str(subscription.subscription_id)) is True
-        assert repository.get(str(subscription.subscription_id)) is None
-        assert repository.delete(str(subscription.subscription_id)) is False
+        assert SubscriptionService(repository).delete(str(subscription.subscription_id)) is None
+        with pytest.raises(SubscriptionNotFoundError):
+            read_subscription(repository, str(subscription.subscription_id))
+        with pytest.raises(SubscriptionNotFoundError):
+            SubscriptionService(repository).delete(str(subscription.subscription_id))
 
 
 def test_is_unavailable_without_an_engine():
-    from app.repositories.subscription_repository import SubscriptionRepository
+    from app.modules.subscriptions.adapters.persistence.store import SqlAlchemySubscriptionStore
 
-    assert SubscriptionRepository(None).is_available() is False
+    assert SqlAlchemySubscriptionStore(None).is_available() is False
 
 
 def test_data_survives_repository_recreation(tmp_path):
-    from app.database import Base, make_engine
-    from app import db_models  # noqa: F401
-    from app.repositories.subscription_repository import SubscriptionRepository
+    from app.shared.infrastructure.database import Base, make_engine
+    from app.orm_registry import register_orm_models
+    register_orm_models()
+    from app.modules.subscriptions.adapters.persistence.store import SqlAlchemySubscriptionStore
 
     database_url = f"sqlite:///{tmp_path / 'subscriptions.db'}"
     first_engine = make_engine(database_url)
     Base.metadata.create_all(first_engine)
     subscription = make_subscription(cost=Decimal("14.50"))
-    SubscriptionRepository(first_engine).add(subscription)
+    seed_subscription(SqlAlchemySubscriptionStore(first_engine), subscription)
     first_engine.dispose()
 
     second_engine = make_engine(database_url)
     try:
-        loaded = SubscriptionRepository(second_engine).get(str(subscription.subscription_id))
+        loaded = read_subscription(SqlAlchemySubscriptionStore(second_engine), str(subscription.subscription_id))
         assert loaded == subscription
     finally:
         second_engine.dispose()

@@ -8,8 +8,8 @@ from uuid import uuid4
 from hypothesis import given, settings, HealthCheck
 from hypothesis import strategies as st
 
-from app.models.subscription import BillingCycle, Subscription
-from app.services.cost_calculator import CostCalculator
+from app.modules.subscriptions.domain.models import BillingCycle, Subscription
+from app.modules.subscriptions.domain.costs import CostCalculator
 
 
 valid_cost = st.decimals(

@@ -1,0 +1,58 @@
+"""Composition root for independent application instances."""
+
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI
+from sqlalchemy.engine import Engine
+
+from app.modules.debts.adapters.persistence.store import SqlAlchemyDebtStore
+from app.modules.expenses.adapters.persistence.store import SqlAlchemyExpenseStore
+from app.modules.subscriptions.adapters.persistence.store import SqlAlchemySubscriptionStore
+from app.modules.utilities.adapters.persistence.store import SqlAlchemyUtilityStore
+from app.shared.http.auth_router import router as auth_router
+from app.modules.debts.adapters.http.router import router as debts_router
+from app.modules.expenses.adapters.http.router import categories_router, router as expenses_router
+from app.modules.subscriptions.adapters.http.router import router as subscriptions_router
+from app.modules.utilities.adapters.http.router import router as utilities_router
+from app.modules.debts.application.service import DebtService
+from app.modules.expenses.application.service import ExpenseService
+from app.modules.subscriptions.application.service import SubscriptionService
+from app.modules.utilities.application.service import UtilityService
+from app.shared.http.errors import register_error_handlers
+from app.shared.http.frontend import mount_frontend
+from app.shared.infrastructure.database import PROJECT_ROOT, make_engine
+
+
+def create_app(*, engine: Engine | None = None,
+               frontend_distribution: Path | None = None) -> FastAPI:
+    """Build an app; an injected Engine belongs to the caller and is never disposed here."""
+    owns_engine = engine is None
+    database_engine = make_engine() if engine is None else engine
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        try:
+            yield
+        finally:
+            if owns_engine:
+                database_engine.dispose()
+
+    try:
+        app = FastAPI(title="Subscriptions Tracker", version="1.0.0", lifespan=lifespan)
+        app.state.engine = database_engine
+        app.state.subscription_service = SubscriptionService(SqlAlchemySubscriptionStore(database_engine))
+        app.state.utility_service = UtilityService(SqlAlchemyUtilityStore(database_engine))
+        app.state.debt_service = DebtService(SqlAlchemyDebtStore(database_engine))
+        app.state.expense_service = ExpenseService(SqlAlchemyExpenseStore(database_engine))
+        register_error_handlers(app)
+        for router in (auth_router, subscriptions_router, utilities_router, debts_router,
+                       expenses_router, categories_router):
+            app.include_router(router)
+        distribution = frontend_distribution if frontend_distribution is not None else PROJECT_ROOT / "frontend" / "dist"
+        mount_frontend(app, distribution)
+        return app
+    except Exception:
+        if owns_engine:
+            database_engine.dispose()
+        raise

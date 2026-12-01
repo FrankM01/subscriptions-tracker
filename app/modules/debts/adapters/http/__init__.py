@@ -1,0 +1,1 @@
+"""Debt module adapters/http."""

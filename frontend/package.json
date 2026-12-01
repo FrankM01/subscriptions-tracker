@@ -5,11 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "pnpm check:architecture && tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "pnpm test:architecture && vitest run",
     "test:watch": "vitest",
-    "test:e2e": "pnpm build && node scripts/run-e2e.mjs"
+    "test:e2e": "pnpm build && node scripts/run-e2e.mjs",
+    "check:architecture": "node scripts/check-architecture.mjs",
+    "test:architecture": "node --test scripts/check-architecture.test.mjs"
   },
   "dependencies": {
     "keycloak-js": "26.2.4",

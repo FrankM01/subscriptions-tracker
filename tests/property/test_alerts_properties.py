@@ -7,8 +7,8 @@ from decimal import Decimal
 from hypothesis import given, settings, HealthCheck
 from hypothesis import strategies as st
 
-from app.models.subscription import BillingCycle, Subscription
-from app.services.alert_engine import AlertEngine, ALERT_WINDOW
+from app.modules.subscriptions.domain.models import BillingCycle, Subscription
+from app.modules.subscriptions.domain.alerts import AlertEngine, ALERT_WINDOW
 
 
 valid_cost = st.decimals(

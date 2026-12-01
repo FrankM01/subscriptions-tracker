@@ -15,11 +15,14 @@ from sqlalchemy import func, select
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
-from app import db_models  # noqa: F401 - register ORM metadata
-from app.database import Base, DEFAULT_DATABASE_PATH, make_engine
-from app.db_models import RenewalRecord, SubscriptionRecord
-from app.repositories.subscription_repository import SubscriptionRepository
-from app.sqlite_to_postgres import MigrationError, migrate_sqlite_to_postgres
+from app.orm_registry import register_orm_models
+from app.shared.infrastructure.database import Base, DEFAULT_DATABASE_PATH, make_engine
+from app.modules.subscriptions.adapters.persistence.records import RenewalRecord, SubscriptionRecord
+from app.modules.subscriptions.adapters.persistence.store import SqlAlchemySubscriptionStore
+from app.operations.sqlite_to_postgres import MigrationError, migrate_sqlite_to_postgres
+from tests.helpers import confirm_subscription, read_subscription, subscription_history
+
+register_orm_models()
 
 
 PROJECT_ROOT = DEFAULT_DATABASE_PATH.parent.parent
@@ -128,12 +131,12 @@ def test_migration_preserves_data_ids_and_sequence_and_rolls_back_failures(
         report = migrate_sqlite_to_postgres(valid_source, database_url=scoped_url)
         assert (report.subscriptions, report.renewals, report.dry_run) == (1, 1, False)
 
-        repository = SubscriptionRepository(target_engine)
-        migrated = repository.get(subscription_id)
+        repository = SqlAlchemySubscriptionStore(target_engine)
+        migrated = read_subscription(repository, subscription_id)
         assert migrated is not None
         assert migrated.cost == Decimal("17.99")
         assert migrated.is_active is False
-        history = repository.list_renewals(subscription_id)
+        history = subscription_history(repository, subscription_id)
         assert len(history) == 1
         assert (history[0].renewal_id, history[0].paid_amount, history[0].paid_date) == (
             93,
@@ -141,7 +144,7 @@ def test_migration_preserves_data_ids_and_sequence_and_rolls_back_failures(
             date(2026, 4, 1),
         )
 
-        next_payment = repository.confirm_renewal(
+        next_payment = confirm_subscription(repository,
             subscription_id,
             scheduled_date=date(2026, 4, 30),
             paid_date=date(2026, 4, 30),

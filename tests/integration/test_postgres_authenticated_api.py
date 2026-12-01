@@ -15,13 +15,13 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 from sqlalchemy.engine import make_url
 
-from app import auth, main
-from app.auth import get_current_user
-from app.database import DEFAULT_DATABASE_PATH, make_engine
-from app.repositories.subscription_repository import SubscriptionRepository
-from app.routers.subscriptions import set_service
-from app.services.subscription_service import SubscriptionService
-from app.utils.dates import today_in_lima
+from app import main
+from app.shared.http import auth
+from app.shared.http.auth import get_current_user
+from app.shared.infrastructure.database import DEFAULT_DATABASE_PATH, make_engine
+from app.modules.subscriptions.adapters.persistence.store import SqlAlchemySubscriptionStore
+from app.modules.subscriptions.application.service import SubscriptionService
+from app.shared.domain.dates import today_in_lima
 
 
 PROJECT_ROOT = DEFAULT_DATABASE_PATH.parent.parent
@@ -60,8 +60,7 @@ def test_protected_subscription_lifecycle_with_valid_and_invalid_tokens(
 
         command.upgrade(Config(str(PROJECT_ROOT / "alembic.ini")), "head")
         test_engine = make_engine(scoped_url)
-        original_service = main.service
-        set_service(SubscriptionService(SubscriptionRepository(test_engine)))
+        monkeypatch.setattr(main.app.state, "subscription_service", SubscriptionService(SqlAlchemySubscriptionStore(test_engine)))
 
         signing_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
         monkeypatch.setattr(
@@ -147,8 +146,24 @@ def test_protected_subscription_lifecycle_with_valid_and_invalid_tokens(
             )
             assert deleted.status_code == 204
             assert client.get("/subscriptions", headers=headers).json() == []
+
+            # Create an already-paid period through the authenticated PG API.
+            paid = client.post("/subscriptions", headers=headers, json={
+                "name": "Already paid", "cost": "20.00", "billing_cycle": "monthly",
+                "renewal_date": "2025-01-31",
+                "initial_payment": {"paid_date": "2025-02-01", "paid_amount": "19.90"},
+            })
+            assert paid.status_code == 201, paid.text
+            assert paid.json()["renewal_date"] == "2025-02-28"
+            paid_path = f"/subscriptions/{paid.json()['subscription_id']}/renewals"
+            paid_history = client.get(paid_path, headers=headers).json()
+            assert len(paid_history) == 1
+            assert paid_history[0]["scheduled_date"] == "2025-01-31"
+            assert paid_history[0]["paid_date"] == "2025-02-01"
+            assert Decimal(paid_history[0]["paid_amount"]) == Decimal("19.90")
+            assert client.post(paid_path + "/undo", headers=headers).json()["renewal_date"] == "2025-01-31"
+            assert client.get(paid_path, headers=headers).json() == []
     finally:
-        set_service(original_service) if "original_service" in locals() else None
         if test_engine is not None:
             test_engine.dispose()
         try:

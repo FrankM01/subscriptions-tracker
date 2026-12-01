@@ -1,0 +1,1 @@
+"""app.shared.infrastructure package."""

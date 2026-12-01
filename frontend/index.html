@@ -1,15 +1,24 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f4f7f5" />
+    <meta name="theme-color" content="#000000" />
+    <style>:root{background:#000000;color-scheme:dark}:root[data-theme="light"]{background:#f5f7f5;color-scheme:light}</style>
+    <script>
+      // Apply the saved choice before CSS, React and authentication to avoid a theme flash.
+      try {
+        const theme = localStorage.getItem("control-budget.theme") === "light" ? "light" : "dark";
+        document.documentElement.dataset.theme = theme;
+        document.querySelector('meta[name="theme-color"]').setAttribute("content", theme === "dark" ? "#000000" : "#f5f7f5");
+      } catch { /* Dark remains the default when storage is unavailable. */ }
+    </script>
     <meta
       name="description"
-      content="Panel personal para organizar suscripciones y sus renovaciones."
+      content="Tu espacio personal para organizar suscripciones y pagos de servicios."
     />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>Suscripciones | Control Budget</title>
+    <title>Control Budget</title>
   </head>
   <body>
     <div id="root"></div>
