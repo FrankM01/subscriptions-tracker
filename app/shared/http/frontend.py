@@ -43,6 +43,14 @@ def mount_frontend(app: FastAPI, distribution: Path) -> bool:
     def frontend_debts() -> FileResponse:
         return FileResponse(index_file)
 
+    @app.get("/ingresos", include_in_schema=False)
+    def frontend_incomes() -> FileResponse:
+        return FileResponse(index_file)
+
+    @app.get("/ingresos/categorias", include_in_schema=False)
+    def frontend_income_categories() -> FileResponse:
+        return FileResponse(index_file)
+
     @app.get("/gastos", include_in_schema=False)
     def frontend_expenses() -> FileResponse:
         return FileResponse(index_file)

@@ -6,6 +6,8 @@ import { Utilities, UtilityDetail } from "../features/utilities";
 import { Debts, DebtDetail } from "../features/debts";
 import { Expenses, ExpenseCategories } from "../features/expenses";
 
+import { Incomes, IncomeCategories } from "../features/income";
+
 function NotFound() {
   return <div className="not-found"><div className="eyebrow">PÁGINA NO ENCONTRADA</div><h1>Este camino no existe</h1><p>Vuelve al resumen y seguimos desde ahí.</p><a className="button button-primary" href="/">Ir al resumen</a></div>;
 }
@@ -24,6 +26,8 @@ export function App() {
           <Route path="deudas/:debtId" element={<DebtDetail />} />
           <Route path="gastos" element={<Expenses />} />
           <Route path="gastos/categorias" element={<ExpenseCategories />} />
+          <Route path="ingresos" element={<Incomes />} />
+          <Route path="ingresos/categorias" element={<IncomeCategories />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>

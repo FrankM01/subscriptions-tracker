@@ -107,3 +107,15 @@ it("authenticates expense analytics and encodes shared filters without movement 
   await expenseApi.getExpenseMonthlySummary(filters);
   expect(fetchMock).toHaveBeenCalledWith("/expenses/summary?year=2025&month=11&category_id=food&subcategory_id=drinks&search=t%C3%A9+%26+caf%C3%A9", expect.objectContaining({ headers: { Authorization: "Bearer expenses-token" } }));
 });
+
+it("sends received income as exact decimal text through the authenticated client", async () => {
+  const { incomeApi } = await import("../features/income");
+  vi.spyOn(auth, "getAccessToken").mockResolvedValue("income-token");
+  const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ income_id: "new" }), { status: 201 }));
+  vi.stubGlobal("fetch", fetchMock);
+  const input = { amount: "20.10", received_date: "2025-11-13", category_id: "salary", account_id: "bcp", source: null, notes: null };
+  await incomeApi.createIncome(input);
+  expect(fetchMock).toHaveBeenCalledWith("/incomes", expect.objectContaining({
+    method: "POST", headers: { Authorization: "Bearer income-token", "Content-Type": "application/json" }, body: JSON.stringify(input),
+  }));
+});

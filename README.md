@@ -142,7 +142,9 @@ Notas principales en el vault:
 La API de **Ingresos** está implementada en `/incomes`, `/income-categories` y
 `/income-accounts`, con autenticación, categorías, cuentas Efectivo/BCP,
 correcciones, anulación/restauración y análisis mensual de dinero recibido en
-PEN. Su interfaz y bloque de Dashboard están pendientes; no calcula saldos ni
+PEN. La interfaz en `/ingresos` permite registrar, editar, anular/restaurar y
+filtrar movimientos, además de administrar categorías en `/ingresos/categorias`.
+Los gráficos y el bloque de Dashboard están pendientes; no calcula saldos ni
 incluye préstamos, transferencias o reembolsos como ingresos ganados.
 
 El dashboard presenta sus resúmenes por separado. La app usa tema oscuro por
